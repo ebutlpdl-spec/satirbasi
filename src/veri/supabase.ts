@@ -8,8 +8,14 @@ const url = import.meta.env.VITE_SUPABASE_URL || ayar.url, anahtar = import.meta
 /** Şifre yenileme e-postasındaki bağlantıyla mı açıldı? (Kütüphane adresi temizlemeden önce bakılır.) */
 export const sifreBaglantisi = /type=recovery/.test(location.hash)
 export const baglantiHatasi = /error_code=/.test(location.hash)
+/** Cevap gelmezse istek kesilir; yoksa yarım kalan bir bağlantı eşitlemeyi kilitler. */
+const istek: typeof fetch = (a, b) => {
+  const k = new AbortController(), t = setTimeout(() => k.abort(), 45_000)
+  b?.signal?.addEventListener('abort', () => k.abort())
+  return fetch(a, { ...b, signal: k.signal }).finally(() => clearTimeout(t))
+}
 export const sb = url && anahtar
-  ? createClient(url, anahtar, { auth: { storageKey: 'satirbasi-oturum', flowType: 'implicit' } })
+  ? createClient(url, anahtar, { auth: { storageKey: 'satirbasi-oturum', flowType: 'implicit' }, global: { fetch: istek } })
   : null
 
 // undefined = henüz bilinmiyor, null = giriş yok
@@ -37,6 +43,6 @@ export function hataYaz(e: { message?: string; code?: string; status?: number } 
   if (/email_address_not_authorized/i.test(k)) return 'Şifre yenileme e-postası bu adrese gönderilemiyor.'
   if (/invalid.*email|email.*invalid|validate email/i.test(k)) return 'E-posta adresini kontrol et.'
   if (/rate|too many/i.test(k) || e?.status === 429) return 'Çok fazla deneme yapıldı. Biraz sonra tekrar dene.'
-  if (/fetch|network|load failed/i.test(k)) return 'İnternete bağlanılamadı.'
+  if (/fetch|network|load failed|abort/i.test(k)) return 'İnternete bağlanılamadı.'
   return 'Bir sorun oldu. Biraz sonra tekrar dene.'
 }

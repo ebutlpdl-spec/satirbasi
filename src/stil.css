@@ -61,7 +61,7 @@ button:disabled { opacity: .5; cursor: default; }
 input, textarea, select { width: 100%; background: var(--kart); border: 1px solid var(--cizgi); border-radius: 12px; padding: 12px 13px; min-height: 50px; font-size: 16px; }
 textarea { min-height: 96px; resize: vertical; display: block; } input::placeholder, textarea::placeholder { color: var(--soluk); opacity: 1; }
 .ikili { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.renkler { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 16px; } .renkler button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
+.renkler { display: flex; justify-content: center; flex-wrap: wrap; gap: 0; margin: 12px 0 16px; } .renkler button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; border-radius: 50%; }
 .renkler i { width: 32px; height: 32px; border-radius: 50%; } .renkler [aria-pressed='true'] i { outline: 2px solid var(--yazi); outline-offset: 3px; }
 .foto-dugme { position: relative; overflow: hidden; } .foto-dugme input { position: absolute; inset: 0; opacity: 0; min-height: 0; height: 100%; padding: 0; cursor: pointer; font-size: 0; }
 .foto-dugme:focus-within { outline: 2.5px solid var(--vurgu); outline-offset: 2px; }
@@ -103,3 +103,4 @@ textarea { min-height: 96px; resize: vertical; display: block; } input::placehol
 @media (max-width: 345px) { .gunler { padding-left: 0; } h1 { font-size: 25px; } }
 @media (max-height: 640px) { .sayac { font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) { .cubuk i, .halka .dolu, .anahtar i { transition: none; } .bildirim span { animation: none; } }
+.son-kart { overflow-wrap: anywhere; } .son-kart > * { max-width: 100%; }

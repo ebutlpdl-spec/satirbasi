@@ -47,7 +47,7 @@ export function Ayarlar() {
       <Baslik ad="Ayarlar" geriYol="/" />
       <div className="kart">
         <Alan ad="Adın"><input value={ad ?? ayar.ad} maxLength={24} placeholder="Adını yaz" onChange={(e) => setAd(e.target.value)} onBlur={adYaz} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></Alan>
-        <div className="sira"><span className="esnek"><b>Günlük hedef</b><br /><span className="soluk">Geçmiş günlerin serisi değişmez</span></span>
+        <div className="sira"><span className="esnek"><b>Günlük hedef</b><br /><span className="soluk">Geçmiş günler değişmez</span></span>
           <button className="yuvar" aria-label="Hedefi azalt" disabled={ayar.hedef_dk <= 5} onClick={() => ayarKaydet({ hedef_dk: Math.max(5, ayar.hedef_dk - 5) })}><Minus size={20} /></button>
           <b className="serif orta" style={{ minWidth: 60, fontSize: 19 }}>{ayar.hedef_dk} dk</b>
           <button className="yuvar" aria-label="Hedefi artır" disabled={ayar.hedef_dk >= 300} onClick={() => ayarKaydet({ hedef_dk: Math.min(300, ayar.hedef_dk + 5) })}><Plus size={20} /></button></div>

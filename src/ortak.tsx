@@ -33,7 +33,7 @@ export function Kapak({ k, en }: { k: Pick<Kitap, 'ad' | 'yazar' | 'renk' | 'fot
   const foto = useFoto(k.foto)
   return (
     <div className="kapak" style={{ width: en, height: en * 1.5, background: `linear-gradient(150deg, ${k.renk}, color-mix(in srgb, ${k.renk} 62%, #000))`, fontSize: en * 0.145 }}>
-      {foto ? <img src={foto} alt="" /> : <><b>{k.ad}</b><span>{k.yazar}</span></>}
+      {foto ? <img src={foto} alt="" /> : <><b style={{ WebkitLineClamp: en < 70 ? 3 : 5 }}>{k.ad}</b>{en >= 70 && <span>{k.yazar}</span>}</>}
     </div>
   )
 }

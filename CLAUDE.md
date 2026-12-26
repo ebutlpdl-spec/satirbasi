@@ -17,6 +17,6 @@ Kullanıcı kod bilmez, sadece iPhone kullanır: her şey telefondan yapılabili
 ## Yapı
 - `src/core` iş kuralları, `src/veri` yerel veritabanı (Dexie) + eşitleme + oda, `src/ekranlar` ekranlar.
 - `supabase/schema.sql` tüm sunucu; `supabase/test/calistir.sh` güvenlik testleri (yerel PostgreSQL).
-- `npm test` birim testleri, `node e2e/calistir.mjs` tarayıcı testleri (Playwright + yerel PostgreSQL ister).
+- `npm test` birim testleri, `node e2e/calistir.mjs` ve `node e2e/internetsiz.mjs` tarayıcı testleri (Playwright + yerel PostgreSQL ister).
 - `main`e her gönderimde testler çalışır ve GitHub Pages'e yayınlanır.
 - Durum ve kararlar: `ILERLEME.md`.

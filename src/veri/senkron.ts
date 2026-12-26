@@ -127,6 +127,8 @@ export async function oturumDegisti(s: Session | null) {
   if (sahip && sahip !== s.user.id) await yereliSil()
   if (sahip !== s.user.id) {
     for (const ad of TABLOLAR) await tablo(ad).toCollection().modify({ kirli: 1 })
+    // Hesapta ayar varsa o geçerli olur: bu telefondaki ayar en eski sayılır.
+    await tablo('ayarlar').toCollection().modify({ guncellendi: 1 })
     await metaYaz('sahip', s.user.id)
     await metaYaz('imlec', null)
     await ilkGunuYaz()
