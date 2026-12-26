@@ -4,13 +4,12 @@
 - Tüm ekranlar, okuma sayacı, nefes egzersizleri, alıntılar, istatistik, kitap sonu kartı, yedek.
 - Hesap, eşitleme, oda (`supabase/schema.sql`). Güvenlik kuralları yerel PostgreSQL ile test edildi.
 - İki kullanıcı ve iki cihazla uçtan uca test (`e2e/calistir.mjs`), internetsiz ve dar ekran testi (`e2e/internetsiz.mjs`).
-
 - Bilgisayar düzeni (solda menü) ve "Bu cihaza yükle" düğmesi (Chrome, Edge). Kurulum rehberi bilgisayara göre yazıldı.
+- GitHub Pages açıldı, uygulama yayında: https://ebutlpdl-spec.github.io/satirbasi/
+- Supabase projesi kuruldu ve bağlandı. Gerçek sunucuda deneme: `ADRES=… node e2e/canli.mjs` (geçici hesap açar ve siler).
 
 ## Kalan
-- GitHub Pages'in açılması (Settings > Pages > Source: GitHub Actions). Depo sahibi yapar.
-- Supabase projesinin kurulması ve `supabase.ayar.json` içine adres ile publishable anahtarın yazılması.
-  Boşken uygulama telefonda tek başına çalışır; hesap ve oda gizlidir.
+- Gerçek iPhone'da deneme.
 - Bildirimler: kullanıcıyla birlikte, sonra.
 
 ## Kararlar
