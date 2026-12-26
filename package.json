@@ -13,11 +13,16 @@
     "@fontsource/inter": "^6.0.0",
     "@fontsource/lora": "^6.0.0",
     "@supabase/supabase-js": "^2.121.0",
+    "@tesseract.js-data/tur": "^1.0.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
+    "fflate": "^0.8.4",
     "lucide-react": "^1.96.0",
+    "onnxruntime-web": "^1.31.1",
+    "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "tesseract.js": "^7.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.3.4",
