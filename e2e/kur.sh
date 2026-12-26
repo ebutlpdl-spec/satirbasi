@@ -3,6 +3,7 @@
 set -e
 D="$(cd "$(dirname "$0")/.." && pwd)"
 pg() { if [ "$(id -u)" = 0 ]; then su postgres -c "$1"; else sudo -u postgres bash -c "$1"; fi; }
+pg "pg_isready -q" || { service postgresql start >/dev/null; sleep 2; }
 pg "dropdb --if-exists --force satirbasi_e2e; createdb satirbasi_e2e" 2>/dev/null
 # Test saati sabitlenebilsin diye now() yerine tablodan okuyan bir fonksiyon konur.
 SAAT="create table public.saat (t timestamptz); create function public.test_simdi() returns timestamptz language sql stable security definer as 'select coalesce((select max(t) from public.saat), pg_catalog.now())';"

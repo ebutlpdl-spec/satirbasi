@@ -105,3 +105,22 @@ textarea { min-height: 96px; resize: vertical; display: block; } input::placehol
 @media (prefers-reduced-motion: reduce) { .cubuk i, .halka .dolu, .anahtar i { transition: none; } .bildirim span { animation: none; } }
 .son-kart { overflow-wrap: anywhere; } .son-kart > * { max-width: 100%; }
 .soluk { overflow-wrap: anywhere; }
+
+/* Telefon: menü sadece ana sekmelerde. */
+.uygulama:not(.sekmeli) .sekmeler, .marka { display: none; }
+/* Bilgisayar ve yatay tablet: menü solda, içerik ortada. Sayaç ve nefes ekranı tüm pencereyi kaplar. */
+@media (min-width: 900px) {
+  .uygulama { max-width: none; flex-direction: row-reverse; }
+  .sayfa, .sekmeli .sayfa { padding: 34px max(24px, calc((100% - 872px) / 2)) 48px; } /* 232 menü + 640 içerik */
+  .sayfa.yesil { padding-inline: max(24px, calc((100% - 640px) / 2)); }
+  .uygulama .sekmeler, .uygulama:not(.sekmeli) .sekmeler { display: flex; flex-direction: column; gap: 4px; width: 232px; flex: none; border: 0; border-right: 1px solid var(--cizgi); padding: 26px 14px; }
+  .uygulama:has(> .yesil) .sekmeler, .uygulama:not(.sekmeli):has(> .yesil) .sekmeler { display: none; }
+  .marka { display: flex; align-items: center; gap: 11px; padding: 0 10px 22px; font-size: 21px; }
+  .sekmeler button { flex: none; flex-direction: row; justify-content: flex-start; gap: 13px; padding: 0 14px; font-size: 15.5px; }
+  .sekmeler [aria-current] { background: var(--acik); }
+  button:not(:disabled):hover { filter: brightness(.965); } [data-tema='koyu'] button:not(:disabled):hover { filter: brightness(1.15); }
+  .yesil > .dugme, .yesil > .ikili { max-width: 420px; }
+  .yaprak { max-width: 460px; margin: 0 auto auto; border-radius: 28px; padding-bottom: 24px; }
+  .bildirim { bottom: 34px; }
+  .uste-serit { left: 14px; right: auto; bottom: 20px; width: 204px; min-height: 48px; font-size: 14px; }
+}

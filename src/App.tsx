@@ -90,13 +90,13 @@ export function App() {
       {yeni && sekme >= 0 && (
         <button className="uste-serit dugme" onClick={() => updateServiceWorker(true)}>Yeni sürüm hazır · Yenile</button>
       )}
-      {sekme >= 0 && (
-        <nav className="sekmeler">
+      {/* Telefonda sadece ana sekmelerde altta, bilgisayarda hep solda durur (stil.css). */}
+      {<nav className="sekmeler">
+          <div className="marka"><Logo boy={38} /><b className="serif">Satırbaşı</b></div>
           {SEKMELER.map(([y, ad, S], i) => (
             <button key={y} aria-current={i === sekme ? 'page' : undefined} onClick={() => git(y, true)}><S size={23} /><span>{ad}</span></button>
           ))}
-        </nav>
-      )}
+        </nav>}
     </div>
   )
 }

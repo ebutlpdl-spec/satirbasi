@@ -1,7 +1,7 @@
 # Satırbaşı
 
 Kitap okuma takibi + nefes egzersizi. Ana ekrana eklenen web uygulaması (PWA), tamamen ücretsiz.
-Kullanıcı kod bilmez, sadece iPhone kullanır: her şey telefondan yapılabilir olmalı, anlatım kısa ve basit Türkçe.
+Kullanıcı kod bilmez. Uygulamayı iPhone'da ve bilgisayarda kullanır; kurulum adımları bilgisayara göre yazılır. Anlatım kısa ve basit Türkçe.
 
 ## Kurallar
 - Ücretli hizmet, deneme sürümü ya da kart isteyen kayıt kullanılmaz.

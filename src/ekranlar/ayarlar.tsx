@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Minus, Plus, RefreshCw, Target, Trash2, Upload, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { Alan, Anahtar, Baslik, Secim, usePencere } from '../ortak'
@@ -7,13 +7,14 @@ import { gonderilmemis, senkronla, useSenkron, yereliSil } from '../veri/senkron
 import { hataYaz, sb, useOturum } from '../veri/supabase'
 import { dosyaVer, yedekAl, yedekYukle } from '../veri/yedek'
 import { temaAl, temaUygula } from '../tema'
+import { uygulamayiYukle, useYuklenebilir } from '../yukle'
 import { git } from '../yol'
 import { YeniSifre } from './giris'
 
 export function Ayarlar() {
   const ayar = useAyar(), oturum = useOturum()
   const [tema, setTema] = useState(temaAl), [ad, setAd] = useState<string>(), [sifre, setSifre] = useState(false), [mesgul, setMesgul] = useState(false)
-  const { sor, soyle } = usePencere()
+  const { sor, soyle } = usePencere(), yuklenebilir = useYuklenebilir()
   if (sifre) return <YeniSifre bitti={() => setSifre(false)} />
   if (!ayar) return <main className="sayfa" />
   const adYaz = () => { const a = (ad ?? '').trim(); if (ad !== undefined && a && a !== ayar.ad) void ayarKaydet({ ad: a }).then(() => soyle('Adın kaydedildi')); setAd(undefined) }
@@ -53,7 +54,7 @@ export function Ayarlar() {
           <button className="yuvar" aria-label="Hedefi artır" disabled={ayar.hedef_dk >= 300} onClick={() => ayarKaydet({ hedef_dk: Math.min(300, ayar.hedef_dk + 5) })}><Plus size={20} /></button></div>
       </div>
       <h3>Görünüm</h3>
-      <Secim ad="Görünüm" deger={tema} secenekler={[['acik', 'Açık'], ['koyu', 'Koyu'], ['sistem', 'Telefona göre']]} sec={(t) => { setTema(t); temaUygula(t) }} />
+      <Secim ad="Görünüm" deger={tema} secenekler={[['acik', 'Açık'], ['koyu', 'Koyu'], ['sistem', 'Otomatik']]} sec={(t) => { setTema(t); temaUygula(t) }} />
       {sb && <>
         <h3>Hesap ve oda</h3>
         {oturum ? <div className="kart liste">
@@ -62,7 +63,11 @@ export function Ayarlar() {
           <button className="satir" onClick={() => setSifre(true)}><KeyRound size={20} /><span className="esnek">Şifre değiştir</span><ChevronRight size={18} /></button>
           <button className="satir" disabled={mesgul} onClick={cik}><LogOut size={20} /><span className="esnek">Çıkış yap</span></button>
           <button className="satir" disabled={mesgul} style={{ color: 'var(--hata)' }} onClick={hesapSil}><Trash2 size={20} style={{ color: 'inherit' }} /><span className="esnek">Hesabımı sil</span></button>
-        </div> : <div className="kart"><p className="soluk" style={{ marginBottom: 12 }}>Hesap açarsan kayıtların kaybolmaz ve odaya katılabilirsin. Bu telefondaki kayıtlar hesabına eklenir.</p><button className="dugme" onClick={() => git('/giris')}>Giriş yap ya da hesap aç</button></div>}
+        </div> : <div className="kart"><p className="soluk" style={{ marginBottom: 12 }}>Hesap açarsan kayıtların kaybolmaz ve odaya katılabilirsin. Bu cihazdaki kayıtlar hesabına eklenir.</p><button className="dugme" onClick={() => git('/giris')}>Giriş yap ya da hesap aç</button></div>}
+      </>}
+      {yuklenebilir && <>
+        <h3>Uygulama</h3>
+        <button className="kart sira" onClick={uygulamayiYukle}><MonitorDown size={20} /><span className="esnek">Bu cihaza yükle<br /><span className="soluk">Kendi penceresinde, uygulama gibi açılır</span></span><ChevronRight size={18} /></button>
       </>}
       <h3>Yedek</h3>
       <div className="kart liste">

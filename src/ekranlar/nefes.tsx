@@ -23,7 +23,7 @@ export function NefesListe() {
         <button className="baglanti" style={{ padding: '14px 14px 14px 4px' }} onClick={() => git('/nefes/ozel-ayar')}>Ayarla</button>
       </div>
       <div className="kart krem sira" style={{ padding: '8px 16px' }}><Volume2 size={21} /><span className="esnek">Yumuşak ses</span><Anahtar ad="Yumuşak ses" acik={ayar.nefes_ses} degis={(a) => ayarKaydet({ nefes_ses: a })} /></div>
-      <p className="soluk">Telefon sessizdeyken ses duyulmayabilir. Başın dönerse bırak, normal nefes al.</p>
+      <p className="soluk">Cihaz sessizdeyken ses duyulmayabilir. Başın dönerse bırak, normal nefes al.</p>
     </main>
   )
 }

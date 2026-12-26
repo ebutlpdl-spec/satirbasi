@@ -60,7 +60,7 @@ export function Giris({ geriVar }: { geriVar?: boolean }) {
       <form onSubmit={gonder} noValidate>
         {mod === 'kayit' && <Alan ad="Adın" ipucu="Odada arkadaşların bunu görür."><input value={ad} maxLength={24} autoComplete="given-name" onChange={(e) => setAd(e.target.value)} /></Alan>}
         <Alan ad="E-posta"><input type="email" value={eposta} autoComplete="username" autoCapitalize="none" onChange={(e) => setEposta(e.target.value)} /></Alan>
-        {mod !== 'unuttum' && <Alan ad="Şifre" ipucu={mod === 'kayit' ? 'En az 8 karakter. Telefon şifreyi kaydetmeyi önerirse kabul et.' : undefined}>
+        {mod !== 'unuttum' && <Alan ad="Şifre" ipucu={mod === 'kayit' ? 'En az 8 karakter. Cihazın şifreyi kaydetmeyi önerirse kabul et.' : undefined}>
           <input type="password" value={sifre} autoComplete={mod === 'kayit' ? 'new-password' : 'current-password'} onChange={(e) => setSifre(e.target.value)} />
         </Alan>}
         {hata && <p className="hata" role="alert">{hata}</p>}

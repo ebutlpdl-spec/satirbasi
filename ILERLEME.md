@@ -5,6 +5,8 @@
 - Hesap, eşitleme, oda (`supabase/schema.sql`). Güvenlik kuralları yerel PostgreSQL ile test edildi.
 - İki kullanıcı ve iki cihazla uçtan uca test (`e2e/calistir.mjs`), internetsiz ve dar ekran testi (`e2e/internetsiz.mjs`).
 
+- Bilgisayar düzeni (solda menü) ve "Bu cihaza yükle" düğmesi (Chrome, Edge). Kurulum rehberi bilgisayara göre yazıldı.
+
 ## Kalan
 - GitHub Pages'in açılması (Settings > Pages > Source: GitHub Actions). Depo sahibi yapar.
 - Supabase projesinin kurulması ve `supabase.ayar.json` içine adres ile publishable anahtarın yazılması.
@@ -18,3 +20,5 @@
 - Odadan çıkarılan kişi geri giremesin diye davet kodu değişir.
 - Şifre yenileme: Supabase'in ücretsiz e-postası sadece proje sahibinin adresine gider; arkadaşlar için çalışmaz.
 - Hesaba girerken hesaptaki ayarlar telefondakinin yerine geçer; kitaplar ve okumalar birleşir.
+- Çalışan sayaç cihaza özeldir, eşitlenmez; kaydedilen okuma eşitlenir.
+- Tarayıcı testleri aynı anda değil sırayla çalıştırılır (ikisi de derleme yapar).
