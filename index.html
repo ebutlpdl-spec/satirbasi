@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Satırbaşı</title>
+    <meta name="description" content="Kitap okuma takibi ve nefes egzersizi" />
+    <meta name="theme-color" content="#FAF5E9" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="apple-mobile-web-app-title" content="Satırbaşı" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <style>
+      html { background: #faf5e9; }
+      html[data-tema='koyu'] { background: #0f1a17; }
+      #acilis { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+      #acilis img { width: 96px; height: 96px; border-radius: 22px; }
+    </style>
+    <script>
+      // Koyu mod, sayfa çizilmeden önce uygulanır (beyaz parlama olmasın).
+      try {
+        var t = localStorage.getItem('satirbasi-tema') || 'sistem'
+        if (t === 'koyu' || (t === 'sistem' && matchMedia('(prefers-color-scheme: dark)').matches))
+          document.documentElement.dataset.tema = 'koyu'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"><div id="acilis"><img src="/favicon.svg" alt="Satırbaşı" /></div></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
