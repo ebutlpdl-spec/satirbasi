@@ -104,3 +104,4 @@ textarea { min-height: 96px; resize: vertical; display: block; } input::placehol
 @media (max-height: 640px) { .sayac { font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) { .cubuk i, .halka .dolu, .anahtar i { transition: none; } .bildirim span { animation: none; } }
 .son-kart { overflow-wrap: anywhere; } .son-kart > * { max-width: 100%; }
+.soluk { overflow-wrap: anywhere; }
