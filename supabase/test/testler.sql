@@ -201,12 +201,16 @@ select pg_temp.esit(bildirim_ac('https://web.push.apple.com/x@kotu.com y') ->> '
 select pg_temp.esit(bildirim_ac(pg_temp.adres('b')) ->> 'tamam', 'true', 'bildirim açıldı');
 select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'kod', '201', 'deneme bildirimi gitti');
 select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'hata', 'bekle', 'deneme dakikada bir kez');
+select pg_temp.esit(bildirim_ac(pg_temp.adres('b', 400)) ->> 'tamam', 'true', 'ikinci cihaz');
+select pg_temp.esit(bildirim_dene(pg_temp.adres('b', 400)), '{"kod":400,"neden":"BadWebPushTopic"}', 'servis reddederse nedeni görünür');
+select bildirim_kapat(pg_temp.adres('b', 400));
 select pg_temp.giris('0c');
 select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'hata', 'bekle', 'başkasının cihazına deneme gitmez');
 select bildirim_kapat(pg_temp.adres('b'));
 reset role;
 select pg_temp.esit((select count(*) from bildirim_cihazlari), 1::bigint, 'başkasının bildirimi kapatılamaz');
 select pg_temp.esit((select (r).method || (r).content || length((r).content) || ((r).headers)[2].value from extensions.istekler limit 1), 'POST010800', 'istek içeriksiz, 3 saat bekler');
+select pg_temp.esit((select count(*) from extensions.istekler, unnest((r).headers) h where h.field not in ('Authorization', 'TTL', 'Urgency')), 0::bigint, 'istekte fazladan başlık yok');
 
 -- Hedef durumuna göre
 select pg_temp.esit(pg_temp.akşam(), 'b-kod201', 'hiç okumayana gider');

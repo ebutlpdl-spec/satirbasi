@@ -18,7 +18,7 @@
 
 ## Kalan
 - Gerçek iPhone'da deneme: geçişler, mikrofon, sesli okumanın doğruluğu.
-- Akşam hatırlatması için `supabase/schema.sql` Supabase'de bir kez daha çalıştırılacak (kullanıcı). O zamana kadar ayarı görünmez. Sonra gerçek gönderim (Apple'ın cevabı) denenecek.
+- Bildirim düzeltmesi (1.4.1) için `supabase/schema.sql` Supabase'de bir kez daha çalıştırılacak (kullanıcı). 1.4.0'da Apple 400 verdi: `Topic: aksam` 5 harfti, Apple etiketi base64url olarak çözüyor ve bu uzunluğu reddediyor. Etiket kaldırıldı; reddedilirse nedeni artık uygulamada yazar. İmza doğru (bozuk imzada 403 dönüyor). Gerçek telefona ulaştığı henüz görülmedi.
 
 ## Kararlar
 - Pazar sorusu: pazar günü ilk egzersizden sonra sorulur, aynı gün değiştirilebilir. O gün egzersiz yoksa sonraki açılışta bir kez sorulur.

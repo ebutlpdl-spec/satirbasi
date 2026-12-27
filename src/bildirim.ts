@@ -56,7 +56,7 @@ export async function bildirimAc(): Promise<string> {
     yaz('acik')
     await metaYaz('bildirim_dene', Date.now())
     const { data } = await sb!.rpc('bildirim_dene', { adres })
-    return data?.hata === 'bekle' || (data?.kod >= 200 && data.kod < 300) ? 'Akşam hatırlatması açıldı' : `Açıldı, ama deneme bildirimi gönderilemedi (${data?.kod ?? 'cevap yok'})`
+    return data?.hata === 'bekle' || (data?.kod >= 200 && data.kod < 300) ? 'Akşam hatırlatması açıldı' : `Açıldı, ama deneme bildirimi gönderilemedi (${[data?.kod ?? 'cevap yok', data?.neden].filter(Boolean).join(' ')})`
   } catch (e) {
     console.warn('Bildirim açılamadı', e)
     return 'Bildirim açılamadı. İnternetini kontrol edip tekrar dene.'

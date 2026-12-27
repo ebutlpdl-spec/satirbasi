@@ -351,6 +351,7 @@ create table if not exists public.bildirim_cihazlari (
   denendi timestamptz,                         -- son deneme bildirimi
   durum int, durum_zamani timestamptz          -- bildirim servisinin son cevabı
 );
+alter table public.bildirim_cihazlari add column if not exists neden text; -- servis reddettiyse söylediği neden
 create index if not exists bildirim_cihazlari_kisi on public.bildirim_cihazlari (user_id, eklendi);
 -- Bildirim servislerine kimlik gösteren anahtar çifti. Burada üretilir, gizli yarısı buradan hiç çıkmaz.
 create table if not exists public.bildirim_anahtari_gizli (tek boolean primary key default true check (tek), gizli numeric not null, acik bytea not null);
@@ -519,14 +520,14 @@ begin
     -- TTL: telefon kapalıysa 3 saat, yani gün bitene kadar beklenir.
     select status, content into kod, cevap from extensions.http(('POST', hedef_adres, array[
       extensions.http_header('Authorization', 'vapid t=' || j || ', k=' || public.b64url(a.acik)),
-      extensions.http_header('TTL', '10800'), extensions.http_header('Urgency', 'high'), extensions.http_header('Topic', 'aksam')
+      extensions.http_header('TTL', '10800'), extensions.http_header('Urgency', 'high')
     ], 'application/octet-stream', '')::extensions.http_request);
   exception when others then kod := 0; raise warning 'bildirim: %', sqlerrm;
   end;
   if kod in (404, 410) then delete from public.bildirim_cihazlari c where c.adres = hedef_adres; -- cihaz bildirimi kapatmış
   else
     if kod >= 300 then raise warning 'bildirim: % %', kod, left(cevap, 200); end if;
-    update public.bildirim_cihazlari c set durum = kod, durum_zamani = now() where c.adres = hedef_adres;
+    update public.bildirim_cihazlari c set durum = kod, durum_zamani = now(), neden = case when kod >= 300 then substring(cevap from '"reason"\s*:\s*"(\w{1,40})"') end where c.adres = hedef_adres;
   end if;
   return kod;
 end $$;
@@ -534,11 +535,13 @@ end $$;
 -- Ayar açılınca bir deneme bildirimi gider; dakikada en fazla bir kez.
 create or replace function public.bildirim_dene(adres text) returns jsonb
 language plpgsql security definer set search_path = '' as $$
+declare kod int;
 begin
   update public.bildirim_cihazlari c set denendi = now()
     where c.adres = bildirim_dene.adres and c.user_id = auth.uid() and (c.denendi is null or c.denendi < now() - interval '1 minute');
   if not found then return '{"hata":"bekle"}'; end if;
-  return jsonb_build_object('kod', public.bildirim_gonder(bildirim_dene.adres));
+  kod := public.bildirim_gonder(bildirim_dene.adres);
+  return jsonb_strip_nulls(jsonb_build_object('kod', kod, 'neden', (select c.neden from public.bildirim_cihazlari c where c.adres = bildirim_dene.adres)));
 end $$;
 
 create or replace function public.aksam_bildirimi() returns int

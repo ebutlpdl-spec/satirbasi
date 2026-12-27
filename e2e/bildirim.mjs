@@ -24,7 +24,7 @@ async function cihaz({ izin = true, push = true } = {}) {
     const al = () => JSON.parse(localStorage.getItem('taklit') ?? 'null')
     const yap = (k) => k && { endpoint: k.adres, options: { applicationServerKey: Uint8Array.from(k.anahtar).buffer }, unsubscribe: async () => { localStorage.removeItem('taklit'); return true } }
     PushManager.prototype.getSubscription = async () => yap(al())
-    PushManager.prototype.subscribe = async (o) => { localStorage.setItem('taklit', JSON.stringify({ adres: 'https://web.push.apple.com/' + crypto.randomUUID() + '-kod201', anahtar: [...o.applicationServerKey] })); return yap(al()) }
+    PushManager.prototype.subscribe = async (o) => { localStorage.setItem('taklit', JSON.stringify({ adres: 'https://web.push.apple.com/' + crypto.randomUUID() + '-kod' + (localStorage.getItem('kod') ?? 201), anahtar: [...o.applicationServerKey] })); return yap(al()) }
   }, [push])
   const s = await b.newPage()
   s.on('pageerror', (e) => hata.push(e.message)); s.on('console', (m) => m.type() === 'error' && hata.push(m.text())); s.setDefaultTimeout(6000)
@@ -60,6 +60,11 @@ try {
     await anahtar(s).click(); await s.gor('Akşam hatırlatması açıldı'); assert.equal(await anahtar(s).getAttribute('aria-checked'), 'true')
     assert.equal((await bir('select count(*)::int n from bildirim_cihazlari where durum = 201')).n, 1); assert.equal((await bir('select count(*)::int n from extensions.istekler')).n, 1)
     assert.deepEqual(await uyandir(s), { baslik: 'Akşam hatırlatması açık', metin: 'Hedefin kalırsa 21.00’de buradan haber gelir.', yol: '/' })
+  })
+  await adim('servis reddederse nedeni yazar', async () => {
+    await anahtar(s).click(); await s.waitForFunction(() => !localStorage.getItem('taklit')); await s.evaluate(() => localStorage.setItem('kod', '400'))
+    await anahtar(s).click(); await s.gor('Açıldı, ama deneme bildirimi gönderilemedi (400 BadWebPushTopic)'); await s.evaluate(() => localStorage.removeItem('kod'))
+    await anahtar(s).click(); await s.waitForFunction(() => !localStorage.getItem('taklit')); await anahtar(s).click(); await s.waitForFunction(() => !!localStorage.getItem('taklit')); await s.gor('Akşam hatırlatması açıldı')
   })
   await adim('yazı kalan süreyi gösterir', async () => {
     await yerel(s, 'meta', { k: 'bildirim_dene', v: 0 }); assert.equal((await uyandir(s)).metin, '30 dakika okursan tamamlanır.')

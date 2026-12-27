@@ -50,7 +50,7 @@ begin
   if kod = 0 then raise exception 'Connection timed out'; end if;
   if request.content is null or request.content_type is null then raise exception 'content is NULL'; end if;
   insert into extensions.istekler (r) values (request);
-  return row(kod, 'text/plain', null, '')::extensions.http_response;
+  return row(kod, 'text/plain', null, case when kod = 400 then '{"reason":"BadWebPushTopic"}' else '' end)::extensions.http_response;
 end $$;
 create schema cron;
 create table cron.job (jobname text primary key, schedule text, command text);

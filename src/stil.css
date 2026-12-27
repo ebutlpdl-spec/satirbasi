@@ -35,7 +35,8 @@ button:disabled { opacity: .5; cursor: default; }
 .sekmeler button { flex: 1; min-height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; font-size: 11.5px; color: var(--soluk); border-radius: 12px; }
 .sekmeler [aria-current] { color: var(--vurgu); font-weight: 700; }
 .baslik { position: sticky; top: 0; z-index: 4; display: flex; align-items: center; gap: 12px; margin: calc(-8px - var(--ust)) calc(0px - var(--yan)) 8px; padding: calc(8px + var(--ust)) var(--yan) 8px; min-height: calc(64px + var(--ust)); border-bottom: 1px solid transparent; transition: background-color .2s, border-color .2s; }
-[data-kaymis] > .sayfa > .baslik, .gecis-kaymis .baslik { background: var(--zemin); background: color-mix(in srgb, var(--zemin) 86%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.4); backdrop-filter: blur(16px) saturate(1.4); border-bottom-color: var(--cizgi); }
+/* Zemin tam dolu: yarı saydamken iPhone saat şeridinin altında kartları bulanıklaştırmadan gösteriyordu. */
+[data-kaymis] > .sayfa > .baslik, .gecis-kaymis .baslik { background: var(--zemin); border-bottom-color: var(--cizgi); }
 .baslik h1 { transform-origin: left center; transition: transform .24s var(--yay); } [data-kaymis] > .sayfa > .baslik h1 { transform: scale(.76); }
 .kucuk-ad { display: block; font: 600 18px/1.3 Lora, serif; opacity: 0; transform: translateY(6px); transition: opacity .2s, transform .24s var(--yay); } [data-kaymis] .kucuk-ad { opacity: 1; transform: none; }
 .baslik .ad { flex: 1; min-width: 0; } .baslik .ad span { display: block; }
@@ -146,7 +147,7 @@ button.satir, label.satir { transition: opacity .2s; } button.satir:active, labe
 
 /* ---- kitabı uygulamada okuma ---- */
 .okur { flex: 1; min-height: 0; min-width: 0; display: flex; flex-direction: column; position: relative; overflow: hidden; color: var(--yazi); outline: none; --bas: calc(56px + var(--ust)); } .okur[data-pdf] { --bas: calc(116px + var(--ust)); }
-.okur-ust { position: absolute; inset: 0 0 auto; z-index: 5; padding: calc(5px + var(--ust)) 10px 5px; background: color-mix(in srgb, var(--zemin) 88%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); transition: transform .3s var(--yay); }
+.okur-ust { position: absolute; inset: 0 0 auto; z-index: 5; padding: calc(5px + var(--ust)) 10px 5px; background: var(--zemin); transition: transform .3s var(--yay); }
 .okur-ust[data-gizli] { transform: translateY(-100%); } .okur-ust .sira { gap: 2px; } .okur-ust .yuvar { border: 0; background: none; } .okur-ust b { flex: 1; min-width: 0; text-align: center; font-size: 14.5px; font-weight: 600; color: var(--soluk); } .okur-ust .secim { margin: 2px 8px 6px; }
 .okur-kay { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: calc(var(--bas) + 6px) 22px 36px; outline: none; position: relative; }
 .okur-metin { font: 400 var(--yazi-boy, 19.5px)/var(--aralik, 1.7) Lora, Georgia, serif; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; } .okur-metin p { margin: 0 0 .7em; text-indent: 1.4em; } .okur-metin h2 { font-size: 1.28em; margin: 1.1em 0 .8em; text-align: center; -webkit-hyphens: none; hyphens: none; } .okur-metin > h2:first-child { margin-top: .4em; }
