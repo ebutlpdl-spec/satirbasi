@@ -4,7 +4,12 @@ export type Durum = 'okunuyor' | 'okunacak' | 'bitti'
 export interface Kitap extends Satir {
   ad: string; yazar: string; sayfa: number; suanki: number; durum: Durum; renk: string
   foto: string | null; eklendi: number; bitis: string | null; puan: number; favori: string | null
+  /** Uygulamada okunan kitap: dosyanın türü, hazır kitabın kimliği, kaldığın yer. Dosyanın kendisi cihazda durur. */
+  dosya?: DosyaTuru | null; hazir?: string | null; konum?: Konum | null
 }
+export type DosyaTuru = 'epub' | 'pdf' | 'hazir'
+/** b: bölüm (PDF'te sayfa) sırası, p: paragraf sırası */
+export interface Konum { b: number; p: number }
 export interface Okuma extends Satir {
   kitap_id: string; tarih: string; zaman: number; sure: number; sayfa_bas: number; sayfa_bit: number
   olculdu: boolean // false: elle eklendi; hedefe, seriye ve odaya sayılmaz

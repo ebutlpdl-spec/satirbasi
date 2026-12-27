@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs'
+import sozlukYazi from '../public/ses/kulak.txt?raw'
 import { describe, expect, it } from 'vitest'
 import { Akis } from '../src/ses/akis.ts'
 import { degerlendir } from '../src/ses/degerlendir.ts'
@@ -7,7 +7,7 @@ import { kelimelere } from '../src/ses/metin.ts'
 import { Ornekle } from '../src/ses/ornekle.ts'
 import { solukYerleri } from '../src/ses/soluk.ts'
 
-const satirlar = readFileSync('public/ses/kulak.txt', 'utf8').trimEnd().split('\n').map((s) => s.split(' ')[0])
+const satirlar = sozlukYazi.trimEnd().split('\n').map((s) => s.split(' ')[0])
 const sozluk = sozlukKur(satirlar)
 const okunus = (m: string) => kelimelere(m).flatMap((k) => k.okunus).join(' ')
 
