@@ -6,6 +6,9 @@ import { BOS, CIKTI, sozlukKur } from '../src/ses/hizala.ts'
 import { kelimelere } from '../src/ses/metin.ts'
 import { Ornekle } from '../src/ses/ornekle.ts'
 import { solukYerleri } from '../src/ses/soluk.ts'
+import agaclar from '../src/ses/agaclar.json'
+import { KEP } from '../src/ses/takilma.ts'
+import { tartKur } from '../src/ses/tart.ts'
 
 const satirlar = sozlukYazi.trimEnd().split('\n').map((s) => s.split(' ')[0])
 const sozluk = sozlukKur(satirlar)
@@ -57,7 +60,7 @@ function soyle(l: [string, number][]) {
     }
     s += sure
   }
-  return { e, ozet: { db, alcak, degisim }, sure: T * 0.08 }
+  return { e, ozet: { db, alcak, degisim, kep: new Int8Array(db.length * KEP) }, sure: T * 0.08 }
 }
 /** kelimeyi sözlükteki en uzun parçalara böler */
 function parcala(m: string): [string, number][] {
@@ -103,6 +106,13 @@ describe('takılma bulma', () => {
     expect(oz(olc([...parcala(ara('Annem', 'küçük')), ...parcala(ara('kardeşim'))]))).toEqual(['atlama:küçük'])
     expect(oz(olc([...parcala(ara('Annem', 'akşam')), ...parcala('sabah'), ...parcala(ara('yemeğini'))]))).toEqual(['farkli:akşam'])
     expect(oz(olc([...parcala(ara('Annem', 'girdik')), ...parcala('yavaşça'), ...parcala(ara('girdik'))]))).toEqual(['ekleme:girdik'])
+  })
+  it('karar ağaçlarıyla da düzgün okuma temiz çıkar, tekrar bulunur', () => {
+    const tart = tartKur(agaclar), bak = (l: [string, number][]) => { const s = soyle(l); return degerlendir(s.e, s.ozet, s.sure, METIN, sozluk, tart).isaret }
+    expect(bak(parcala(METIN)).filter((x) => !x.soru)).toEqual([])
+    const l = bak([...parcala(ara('Annem', 'küçük')), ['▁k', 0.12], ['sus', 0.12], ['▁k', 0.12], ['sus', 0.12], ...parcala(ara('küçük'))])
+    expect(l.every((x) => x.guven !== undefined)).toBe(true)
+    expect(l.filter((x) => !x.soru).map((x) => METIN.slice(kelimelere(METIN)[x.k].bas).split(' ')[0])).toEqual(['küçük'])
   })
   it('metnin ortasından başlanır; okunmayan yer hata sayılmaz', () => {
     const on = 'Bu bölüm okunmadı çünkü sayfa buradan başlıyor ve okur daha aşağıdan devam etti. '.repeat(5)

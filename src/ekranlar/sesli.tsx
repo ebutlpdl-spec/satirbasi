@@ -1,5 +1,5 @@
 // Sesli okumanın sonucu, istatistiği ve deneme sayfası. Bunları sadece kişinin kendisi görür.
-import { ChartLine, ChevronLeft, ChevronRight, Lock, Mic, Pause, Play, Trash2, TriangleAlert, Volume2 } from 'lucide-react'
+import { ChartLine, ChevronLeft, ChevronRight, CircleHelp, Lock, Mic, Pause, Play, Trash2, TriangleAlert, Volume2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { gunu, kisaTarih, pazar, saatYaz, sureYaz, yakinGun } from '../core/tarih'
 import { Anahtar, Baslik, Bos, usePencere, Yaprak } from '../ortak'
@@ -8,6 +8,7 @@ import { SesliPanel, useSesliAcik, type SesliBolge } from './seslipanel'
 import { wavYap } from '../ses/adpcm'
 import type { Isaret } from '../ses/degerlendir'
 import { kelimelere } from '../ses/metin'
+import { cevapla, kacan, type Cevap } from '../ses/ogren'
 import { bekleyenSes, bekleyenYaz, haftalik, ortalama, sayilan, sikKelimeler, sonGunler, takilmaSay, YANLIS, yanlisSay } from '../ses/sonuc'
 import { useSesli, vt, type Sesli } from '../veri/db'
 import { geri, git } from '../yol'
@@ -59,6 +60,20 @@ export function isaretYaz(x: Isaret) {
     case 'elle': return 'Bunu sen işaretledin'
   }
 }
+/** Ölçümün emin olamadığı tek bir yer. */
+function Soru({ s, x, kel, sira, toplam, dinle, caliyor, cevap, gec }: { s: Sesli; x: Isaret; kel: ReturnType<typeof kelimelere>; sira: number; toplam: number; dinle?: () => void; caliyor: boolean; cevap: (evet: boolean) => void; gec: () => void }) {
+  const a = kel[Math.max(0, x.k - 3)].bas, b = kel[Math.min(kel.length - 1, x.k + 3)].son, w = kel[x.k]
+  return (
+    <section className="kart soru-kart" aria-label="Emin olunamayan yer">
+      <div className="sira ara"><b>Burada takıldın mı?</b><span className="soluk">{toplam > 1 ? `${sira} / ${toplam}` : ''}</span></div>
+      <p className="serif" lang="tr">{a > 0 && '… '}{s.metin.slice(a, w.bas)}<mark className="soru">{s.metin.slice(w.bas, w.son)}</mark>{s.metin.slice(w.son, b)}{b < s.metin.length && ' …'}</p>
+      {dinle && <button className="dugme ince" onClick={dinle}>{caliyor ? <><Pause size={19} /> Durdur</> : <><Volume2 size={19} /> Burayı dinle</>}</button>}
+      <div className="ikili"><button className="dugme ince" onClick={() => cevap(false)}>Hayır</button><button className="dugme" onClick={() => cevap(true)}>Evet</button></div>
+      <button className="baglanti" onClick={gec}>Geç</button>
+      <p className="soluk">Ölçüm burada emin olamadı. Cevaplamadıkların sayılmaz. Cevapların ölçümü zamanla senin sesine göre ayarlar.</p>
+    </section>
+  )
+}
 const TUR_AD: [Isaret['tur'], string][] = [['durma', 'uzun durma'], ['uzatma', 'ses uzatma'], ['tekrar', 'tekrar'], ['elle', 'senin eklediğin'], ['farkli', 'farklı okuma'], ['atlama', 'atlama'], ['ekleme', 'fazladan söz']]
 
 export function SesliSonuc({ id }: { id: string }) {
@@ -92,8 +107,17 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
   // Atlanan yerde atlanan kelimelerin hepsi boyanır.
   const atlanan = new Map<number, number>()
   for (const x of s.isaret) if (x.tur === 'atlama') for (let k = x.k, t = 0; k < kel.length && t < x.olcu; k++) { t += kel[k].okunus.length; atlanan.set(k, x.k) }
-  const yaz = (isaret: Isaret[], silinen = s.silinen) => vt.sesli.update(s.id, { isaret, silinen })
-  const say = (n: Isaret['tur']) => s.isaret.filter((x) => x.tur === n).length
+  const yaz = (isaret: Isaret[], silinen = s.silinen, cevap: Cevap[] = [], geri?: number) => vt.sesli.update(s.id, { isaret, silinen, cevap: [...(s.cevap ?? []).filter((c) => c.k !== geri), ...cevap] })
+  const say = (n: Isaret['tur']) => s.isaret.filter((x) => x.tur === n && !x.soru).length
+  // Ölçümün emin olamadığı yerler tek tek sorulur; cevapsız kalan hiçbir sayıya girmez.
+  const sorular = s.isaret.filter((x) => x.soru), [gecilen, setGecilen] = useState<ReadonlySet<number>>(new Set())
+  const soru = sorular.find((x) => !gecilen.has(x.k))
+  const cevapVer = (x: Isaret, evet: boolean) => {
+    o.durdur()
+    const { soru: _, ...kalan } = x
+    void yaz(evet ? s.isaret.map((q) => (q === x ? { ...kalan, onay: true as const } : q)) : s.isaret.filter((q) => q !== x), s.silinen, cevapla(x, evet))
+  }
+  const dinle = (x: Isaret) => (o.caliyor ? o.durdur() : void o.cal(x.t0 - 0.9, x.t1 + 1.1))
   const dk = s.okuma / 60, hiz = Math.round(s.kelime / dk), takilma = takilmaSay(s), yanlis = yanlisSay(s)
   const once = deneme ? null : ortalama(sonGunler(sayilan(hepsi).filter((x) => x.id !== s.id && x.zaman < s.zaman), s.tarih, 28))
   const parcalar = useMemo(() => {
@@ -104,7 +128,7 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
   }, [s.metin, kel])
   const sec = secili === null ? undefined : (isaretle.get(secili) ?? isaretle.get(atlanan.get(secili) ?? -1))
   const an = sec ? [sec.t0 - 0.6, sec.t1 + 0.9] : secili !== null && s.anlar[secili] != null ? [s.anlar[secili]! - 0.3, Infinity] : null
-  const bulunan = s.isaret.filter((x) => x.tur !== 'elle').length, eklenen = say('elle')
+  const bulunan = s.isaret.filter((x) => x.tur !== 'elle' && !x.soru).length, eklenen = say('elle')
   return (
     <main className="sayfa">
       <Baslik ad={yeni ? 'Okuma bitti' : deneme ? 'Deneme' : 'Sesli okuma'} alt={`${s.ad} · ${sureOkuma(s.okuma)}${yeni ? '' : ' · ' + yakinGun(s.tarih)}`} kapat={yeni} geriYol="/sesli" />
@@ -114,6 +138,8 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
       {deneme ? <div className="kart krem"><b>Deneme sonucu</b><p style={{ marginTop: 4 }}>{bulunan + eklenen + s.silinen === 0 ? 'Uygulama hiç yer işaretlemedi. Takıldığın bir yer olduysa kelimesine dokunup ekle.' : <>Uygulama {eklenen ? <>takıldığın <b>{bulunan + eklenen}</b> yerin <b>{bulunan}</b> tanesini buldu</> : <><b>{bulunan + s.silinen}</b> yer işaretledi</>}{s.silinen ? <>, <b>{s.silinen}</b> yeri yanlış işaretledi</> : ''}.</>}</p><p className="soluk" style={{ marginTop: 6 }}>Yanlış işaretlenen ya da atlanan yerlere dokunup düzeltince bu cümle de değişir. Deneme, istatistiğe girmez.</p></div>
         : <div className="kart krem sira"><ChartLine size={22} style={{ flex: 'none' }} /><span>Dakikada <b>{ondalik(takilma / dk)}</b> takılma<br /><span className="soluk">{once ? `Son 4 haftadaki ortalaman ${ondalik(once.takilma)}` : 'Birkaç okuma sonra kendi ortalamanla karşılaştırılır'}</span></span></div>}
       {(s.fark < 18 || s.taranmis) && <div className="kart sira"><TriangleAlert size={20} style={{ flex: 'none', color: 'var(--kahve)' }} /><span className="soluk">{s.fark < 18 ? 'Ortam gürültülüydü ya da sesin mikrofona az geldi. Bu sonuç her zamankinden daha az kesin.' : 'Bu metin taranmış sayfadan okundu. Yazısı hatalı çıkan kelimeler farklı okumuşsun gibi görünebilir.'}</span></div>}
+      {soru ? <Soru key={soru.k} s={s} x={soru} kel={kel} sira={sorular.indexOf(soru) + 1} toplam={sorular.length} dinle={o.var_ ? () => dinle(soru) : undefined} caliyor={o.caliyor} cevap={(e) => cevapVer(soru, e)} gec={() => { o.durdur(); setGecilen(new Set([...gecilen, soru.k])) }} />
+        : sorular.length > 0 && <div className="kart sira"><CircleHelp size={20} style={{ flex: 'none', color: 'var(--kahve)' }} /><span className="esnek soluk">{sorular.length} yerin cevabı yok, sayılara girmedi</span><button className="baglanti" onClick={() => setGecilen(new Set())}>Cevapla</button></div>}
       <h3>Okuduğun yer</h3>
       {s.isaret.length > 0 && <div className="cipler">{TUR_AD.filter(([t]) => say(t)).map(([t, ad]) => <span key={t} className={'cip ' + (YANLIS.has(t) ? 'yanlis' : '')}>{say(t)} {ad}</span>)}</div>}
       <div className="kart sesli-yazi" ref={yazi} lang="tr" onClick={(e) => { const k = (e.target as HTMLElement).closest<HTMLElement>('[data-k]')?.dataset.k; if (k !== undefined) setSecili(Number(k)) }}>
@@ -122,7 +148,7 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
           let son = p.bas
           for (let k = p.k[0]; k < p.k[1]; k++) {
             const w = kel[k], x = isaretle.get(k) ?? (atlanan.has(k) ? isaretle.get(atlanan.get(k)!) : undefined), yz = s.metin.slice(w.bas, w.son)
-            r.push(s.metin.slice(son, w.bas), x ? <mark key={k} data-k={k} role="button" tabIndex={0} aria-label={`${yz}: ${isaretYaz(x)}`} className={YANLIS.has(x.tur) ? 'yanlis' : undefined} onKeyDown={(e) => { if (e.key === 'Enter') setSecili(k) }}>{yz}</mark> : <span key={k} data-k={k}>{yz}</span>)
+            r.push(s.metin.slice(son, w.bas), x ? <mark key={k} data-k={k} role="button" tabIndex={0} aria-label={`${yz}: ${x.soru ? 'Burada takıldın mı?' : isaretYaz(x)}`} className={x.soru ? 'soru' : YANLIS.has(x.tur) ? 'yanlis' : undefined} onKeyDown={(e) => { if (e.key === 'Enter') setSecili(k) }}>{yz}</mark> : <span key={k} data-k={k}>{yz}</span>)
             son = w.son
           }
           return <p key={p.bas}>{r}{s.metin.slice(son, p.son)}</p>
@@ -140,10 +166,11 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
       }}><Trash2 size={18} /> Sonucu sil</button>
       {s.bilgi && <p className="soluk ayrinti orta">Ayrıntı: {s.bilgi}</p>}
       <Yaprak ad="İşaret" acik={secili !== null} kapat={() => { o.durdur(); setSecili(null) }} baslik={secili !== null && kel[secili] ? s.metin.slice(kel[secili].bas, kel[secili].son) : ''}>
-        <p className="soluk" style={{ marginBottom: 14, fontSize: 15.5 }}>{sec ? isaretYaz(sec) : 'İşaret yok'}</p>
+        <p className="soluk" style={{ marginBottom: 14, fontSize: 15.5 }}>{sec ? (sec.soru ? 'Ölçüm burada emin olamadı. Takıldın mı?' : isaretYaz(sec)) : 'İşaret yok'}</p>
         {o.var_ && an && <button className="dugme ince" style={{ marginBottom: 11 }} onClick={() => (o.caliyor ? o.durdur() : void o.cal(an[0], an[1]))}>{o.caliyor ? <><Pause size={19} /> Durdur</> : <><Volume2 size={19} /> {sec ? 'Burayı dinle' : 'Buradan dinle'}</>}</button>}
-        {sec ? <button className="dugme" onClick={() => { void yaz(s.isaret.filter((x) => x !== sec), sec.tur === 'elle' ? s.silinen : s.silinen + 1); o.durdur(); setSecili(null) }}>{sec.tur === 'elle' ? 'İşareti kaldır' : YANLIS.has(sec.tur) ? 'Doğru okudum, işareti kaldır' : 'Burada takılmadım'}</button>
-          : <button className="dugme" onClick={() => { const t = s.anlar[secili!] ?? 0; void yaz([...s.isaret, { tur: 'elle' as const, k: secili!, t0: t, t1: t + 0.5, olcu: 1 }].sort((x, y) => x.k - y.k)); o.durdur(); setSecili(null) }}>Burada takıldım</button>}
+        {sec?.soru ? <div className="ikili"><button className="dugme ince" onClick={() => { cevapVer(sec, false); setSecili(null) }}>Hayır</button><button className="dugme" onClick={() => { cevapVer(sec, true); setSecili(null) }}>Evet, takıldım</button></div>
+          : sec ? <button className="dugme" onClick={() => { void yaz(s.isaret.filter((x) => x !== sec), sec.tur === 'elle' ? s.silinen : s.silinen + 1, cevapla(sec, false), sec.k); o.durdur(); setSecili(null) }}>{sec.tur === 'elle' ? 'İşareti kaldır' : YANLIS.has(sec.tur) ? 'Doğru okudum, işareti kaldır' : 'Burada takılmadım'}</button>
+          : <button className="dugme" onClick={() => { const t = s.anlar[secili!] ?? 0; void yaz([...s.isaret, { tur: 'elle' as const, k: secili!, t0: t, t1: t + 0.5, olcu: 1 }].sort((x, y) => x.k - y.k), s.silinen, kacan(s, secili!)); o.durdur(); setSecili(null) }}>Burada takıldım</button>}
       </Yaprak>
     </main>
   )

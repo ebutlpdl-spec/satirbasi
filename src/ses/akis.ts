@@ -2,7 +2,7 @@
 // Böylece "Bitir"e basınca beklenmez ve uzun kayıt belleği doldurmaz.
 import { CIKTI } from './hizala.ts'
 import { HZ, kazancBul, kazancla, logMel, modelGirdisi } from './oznitelik.ts'
-import { sesOzeti, type SesOzeti } from './takilma.ts'
+import { KEP, sesOzeti, type SesOzeti } from './takilma.ts'
 
 /** girdi: 80 x T. Çıktı: her 80 ms için 1025 log-olasılık. */
 export type Model = (girdi: Float32Array, T: number) => Promise<Float32Array>
@@ -96,7 +96,9 @@ export class Akis {
       y.set(d.subarray(on * 8, Math.min(d.length, (on + kare) * 8)))
       return y
     }
-    this.o.push({ db: kes(o.db, -90), alcak: kes(o.alcak, -90), degisim: kes(o.degisim, 9) })
+    const kep = new Int8Array(kare * 8 * KEP)
+    kep.set(o.kep.subarray(on * 8 * KEP, Math.min(o.kep.length, (on + kare) * 8 * KEP)))
+    this.o.push({ db: kes(o.db, -90), alcak: kes(o.alcak, -90), degisim: kes(o.degisim, 9), kep })
   }
   /** Kalan sesi işler ve bütün kaydın sonucunu verir. */
   async bitir(): Promise<{ e: Uint8Array; ozet: SesOzeti; sure: number }> {
@@ -113,6 +115,9 @@ export class Akis {
     const e = new Uint8Array(this.e.reduce((t, p) => t + p.length, 0))
     let i = 0
     for (const p of this.e) (e.set(p, i), (i += p.length))
-    return { e, ozet: { db: ek(this.o.map((x) => x.db)), alcak: ek(this.o.map((x) => x.alcak)), degisim: ek(this.o.map((x) => x.degisim)) }, sure }
+    const kep = new Int8Array(this.o.reduce((t, x) => t + x.kep.length, 0))
+    i = 0
+    for (const x of this.o) (kep.set(x.kep, i), (i += x.kep.length))
+    return { e, ozet: { kep, db: ek(this.o.map((x) => x.db)), alcak: ek(this.o.map((x) => x.alcak)), degisim: ek(this.o.map((x) => x.degisim)) }, sure }
   }
 }

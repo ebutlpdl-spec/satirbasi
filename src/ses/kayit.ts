@@ -1,6 +1,7 @@
 // Mikrofon kaydı: sesi parça parça işçiye verir. Ses cihazdan çıkmaz.
 import type { Rapor } from './degerlendir.ts'
 import type { IscidenGelen, IsciyeGiden } from './isci.ts'
+import type { Kisi } from './takilma.ts'
 
 /** Ses kartından gelen örnekleri 2048'lik parçalar hâlinde ana programa yollar. */
 const TOPLA = `registerProcessor('topla', class extends AudioWorkletProcessor {
@@ -301,7 +302,7 @@ export class Kayit {
     oturum('auto')
   }
   /** Mikrofonu hemen kapatır, sonra metinle karşılaştırır. */
-  async bitir(metin: () => Promise<string>, ilerle: (oran: number) => void) {
+  async bitir(metin: () => Promise<string>, kisi: Kisi, ilerle: (oran: number) => void) {
     this.duruyor = true
     if (this.kaydedici) await Kayit.durdur(this.kaydedici)
     this.kapat()
@@ -319,7 +320,7 @@ export class Kayit {
         }
       }
       if (!this.enYuksek) throw new KayitHatasi(SES_YOK)
-      return await new Promise<{ rapor: Rapor; ses: ArrayBuffer }>((ok, hata) => { this.cevap = { ok, hata, ilerle }; this.gonder({ tur: 'bitir', metin: m }) })
+      return await new Promise<{ rapor: Rapor; ses: ArrayBuffer }>((ok, hata) => { this.cevap = { ok, hata, ilerle }; this.gonder({ tur: 'bitir', metin: m, kisi }) })
     } finally { this.isci.terminate() }
   }
   iptal() {

@@ -5,6 +5,7 @@ import { gunu, saatYaz } from '../core/tarih'
 import { Cubuk, usePencere, Yaprak } from '../ortak'
 import { mikrofonAcik } from '../okuyucu/sure'
 import { Kayit, SES_YOK } from '../ses/kayit'
+import { kisiAyari } from '../ses/ogren'
 import { paketIndir, PAKET_MB, paketVar } from '../ses/paket'
 import { bekleyenYaz, gecersiz, sonucKur } from '../ses/sonuc'
 import { kimlik, vt } from '../veri/db'
@@ -73,7 +74,7 @@ export function SesliPanel({ istek, bolge, durum }: { istek: number; bolge: Sesl
     setOran(0); gec('olcuyor'); mikrofonAcik(false)
     try {
       let metin = ''
-      const { rapor, ses } = await k.bitir(async () => (metin = await b.current.metin()), (o) => { if (kayit.current === k) setOran(o) })
+      const { rapor, ses } = await k.bitir(async () => (metin = await b.current.metin()), kisiAyari(await vt.sesli.toArray()), (o) => { if (kayit.current === k) setOran(o) })
       if (kayit.current !== k) return // ekrandan çıkıldı
       kayit.current = undefined
       const neden = gecersiz(rapor)

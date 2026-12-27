@@ -7,6 +7,7 @@ import { kelimelere } from './metin.ts'
 /** Takılma: okurken durma, uzatma, tekrar. Yanlış okuma: yazılandan farklı söyleme. */
 export const TAKILMA = new Set<Isaret['tur']>(['durma', 'uzatma', 'tekrar', 'elle'])
 export const YANLIS = new Set<Isaret['tur']>(['farkli', 'atlama', 'ekleme'])
+export const EN_COK_SORU = 10
 export const EN_KISA = 20 // sn; bundan kısa okumada dakikaya oranlamak yanıltır
 
 /** Okuma istatistiğe girebilir mi? Giremezse nedeni. */
@@ -16,7 +17,7 @@ export function gecersiz(r: Rapor): string | null {
   return null
 }
 /** Metnin okunmayan başını ve sonunu atar; hata sayılmaması gereken işaretleri eler. */
-export function sonucKur(metin: string, r: Rapor, duraklar: number[] = []): Pick<Sesli, 'metin' | 'isaret' | 'anlar'> {
+export function sonucKur(metin: string, r: Rapor, duraklar: number[] = []): Pick<Sesli, 'metin' | 'isaret' | 'anlar' | 'aday'> {
   const k = kelimelere(metin)
   const ilk = r.zaman.findIndex((z) => z !== null)
   const son = r.zaman.findLastIndex((z) => z !== null)
@@ -36,11 +37,16 @@ export function sonucKur(metin: string, r: Rapor, duraklar: number[] = []): Pick
     // Duraklatıp sürdürünce son kelimelerden yeniden başlamak normaldir.
     return x.tur === 'atlama' || !duraklar.some((d) => x.t0 < d + 4 && x.t1 > d - 1)
   }).map((x) => ({ ...x, k: x.k - a })).filter((x) => x.k >= 0 && x.k < n)
-  return { metin: kes, isaret, anlar: r.zaman.slice(a, a + n) }
+  // En çok EN_COK_SORU yer sorulur; en güçlü kuşkular kalır.
+  const esik = isaret.filter((x) => x.soru).map((x) => x.guven ?? 0).sort((x, y) => y - x)[EN_COK_SORU - 1] ?? -99
+  return {
+    metin: kes, isaret: isaret.filter((x) => !x.soru || (x.guven ?? 0) >= esik), anlar: r.zaman.slice(a, a + n),
+    aday: (r.aday ?? []).map(([k, g]): [number, number] => [k - a, g]).filter(([k]) => k >= 0 && k < n),
+  }
 }
 
-export const takilmaSay = (s: Pick<Sesli, 'isaret'>) => s.isaret.filter((x) => TAKILMA.has(x.tur)).length
-export const yanlisSay = (s: Pick<Sesli, 'isaret'>) => s.isaret.filter((x) => YANLIS.has(x.tur)).length
+export const takilmaSay = (s: Pick<Sesli, 'isaret'>) => s.isaret.filter((x) => !x.soru && TAKILMA.has(x.tur)).length
+export const yanlisSay = (s: Pick<Sesli, 'isaret'>) => s.isaret.filter((x) => !x.soru && YANLIS.has(x.tur)).length
 /** Deneme okumaları istatistiğe girmez. */
 export const sayilan = (l: Sesli[]) => l.filter((s) => s.kitap_id !== null)
 /** Dakikada takılma ve kelime. Kısa okumalar uzunlarla aynı ağırlıkta sayılmaz. */
@@ -66,7 +72,7 @@ export function sikKelimeler(l: Sesli[], enAz = 3) {
     if (!s.isaret.length) continue
     const k = kelimelere(s.metin)
     for (const x of s.isaret) {
-      if (x.tur === 'atlama' || x.tur === 'ekleme' || !k[x.k]) continue
+      if (x.soru || x.tur === 'atlama' || x.tur === 'ekleme' || !k[x.k]) continue
       const a = k[x.k].okunus.join(' ')
       const e = m.get(a)
       if (e) e.n++

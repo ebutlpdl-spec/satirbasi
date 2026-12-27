@@ -6,8 +6,11 @@ import { degerlendir, type Rapor } from './degerlendir.ts'
 import { sozlukKur, type Sozluk } from './hizala.ts'
 import { Ornekle } from './ornekle.ts'
 import { PAKET, paketOku } from './paket.ts'
+import type { Kisi } from './takilma.ts'
+import agaclar from './agaclar.json'
+import { tartKur } from './tart.ts'
 
-export type IsciyeGiden = { tur: 'ses'; x: Float32Array; hz: number } | { tur: 'bitir'; metin: string }
+export type IsciyeGiden = { tur: 'ses'; x: Float32Array; hz: number } | { tur: 'bitir'; metin: string; kisi: Kisi }
 export type IscidenGelen = { tur: 'hazir' } | { tur: 'ilerleme'; oran: number } | { tur: 'sonuc'; rapor: Rapor; ses: ArrayBuffer } | { tur: 'hata'; hata: string }
 
 const gonder = (m: IscidenGelen, ver: Transferable[] = []) => (self as unknown as Worker).postMessage(m, ver)
@@ -43,7 +46,7 @@ self.onmessage = async (o: MessageEvent<IsciyeGiden>) => {
       bitiyor = true
       const { e, ozet, sure } = await akis.bitir()
       const ses = kayit.bitir()
-      gonder({ tur: 'sonuc', rapor: degerlendir(e, ozet, sure, o.data.metin, (await hazir).sozluk), ses }, [ses])
+      gonder({ tur: 'sonuc', rapor: degerlendir(e, ozet, sure, o.data.metin, (await hazir).sozluk, tartKur(agaclar), o.data.kisi), ses }, [ses])
     }
   } catch (e) {
     gonder({ tur: 'hata', hata: String(e) })

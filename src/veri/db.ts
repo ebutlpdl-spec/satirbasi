@@ -2,6 +2,7 @@
 import Dexie, { liveQuery, type Table } from 'dexie'
 import { useSyncExternalStore } from 'react'
 import { AYAR0, type Alinti, type Ayar, type DosyaTuru, type Hafta, type Kitap, type Nefes, type Okuma, type OkumaDurumu, type Satir } from '../core/turler'
+import type { Cevap } from '../ses/ogren'
 import type { Isaret } from '../ses/degerlendir'
 import type { BolumOzeti, Paragraf } from '../okuyucu/konum'
 
@@ -19,6 +20,10 @@ export interface Sesli {
   metin: string; isaret: Isaret[]
   /** kullanıcının "burada takılmadım" dediği işaret sayısı */
   silinen: number
+  /** kişinin işaretlere verdiği cevaplar; ölçüm bunlarla onun sesine göre ayarlanır (ses/ogren.ts) */
+  cevap?: Cevap[]
+  /** işaretlenmeyen kelimelerin güveni [k, logit] */
+  aday?: [number, number][]
   /** deneme okumasında: sesin nasıl alındığı */
   bilgi?: string
   /** taranmış sayfa: metnin kendisinde okuma hatası olabilir */
