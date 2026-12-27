@@ -206,7 +206,7 @@ export function SesliDeneme() {
   return (
     <main className="okur" style={{ background: 'var(--zemin)' }}>
       <header className="okur-ust"><div className="sira"><button className="yuvar" aria-label="Geri" onClick={cik}><ChevronLeft size={23} /></button><b className="tek-satir">Sesli okuma denemesi</b><span className="yuvar" /></div></header>
-      <div ref={kay} className="okur-kay kayar" tabIndex={-1}>
+      <div ref={kay} className="okur-kay kayar" tabIndex={0} aria-label="Okunacak yazı">
         {!kayitta && <div className="kart krem" style={{ margin: '4px 0 18px' }}><p>Bu yazıyı kendi hızında, sesli oku. Takılsan da okumayı sürdür. Bitince uygulamanın işaretlediği yerlere bak, yanlış olanı dokunup düzelt.</p></div>}
         <article className="okur-metin" lang="tr">{DENEME_YAZISI.map((p) => <p key={p}>{p}</p>)}</article>
       </div>

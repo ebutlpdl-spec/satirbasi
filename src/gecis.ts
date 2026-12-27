@@ -24,6 +24,24 @@ export function gecisSec(d: YolDegisimi): { tur: Tur; yon: 1 | -1 } {
   return { tur: ileri ? (b === 'sekme' ? 'sayfa' : b) : a === 'sekme' ? 'sayfa' : a, yon: ileri ? 1 : -1 }
 }
 
+/** Elemanın kopyası. Kitap bölümü binlerce satır olabilir; onun sadece ekranda görünen kısmı kopyalanır. */
+function kopyaAl(e: HTMLElement): HTMLElement {
+  const yazi = e.querySelector<HTMLElement>('.okur-metin'), kay = yazi?.parentElement
+  if (!yazi || !kay || yazi.childElementCount < 30) return e.cloneNode(true) as HTMLElement
+  const zincir = (n: Element): Node => {
+    const y = n.cloneNode(false) as HTMLElement
+    if (n !== yazi) { for (const c of n.childNodes) y.append(c.contains(yazi) ? zincir(c as Element) : c.cloneNode(true)); return y }
+    const ust = kay.scrollTop - 40, alt = kay.scrollTop + kay.clientHeight + 40
+    const gorunen = ([...yazi.children] as HTMLElement[]).filter((c) => c.offsetTop < alt && c.offsetTop + c.offsetHeight > ust)
+    const boy = yazi.offsetHeight, ilk = gorunen[0]
+    if (ilk) y.style.paddingTop = Math.max(0, ilk.offsetTop - yazi.offsetTop - (parseFloat(getComputedStyle(ilk).marginTop) || 0)) + 'px'
+    y.style.height = boy + 'px'
+    y.append(...gorunen.map((c) => c.cloneNode(true)))
+    return y
+  }
+  return zincir(e) as HTMLElement
+}
+
 export interface Kopya { katman: HTMLElement; kaydir: [Element, number][]; sekmeli: boolean }
 /** Görünen ekranın kopyası (menü görünüyorsa onunla birlikte). */
 export function kopyala(kap: HTMLElement): Kopya | null {
@@ -35,7 +53,7 @@ export function kopyala(kap: HTMLElement): Kopya | null {
   katman.inert = true
   katman.setAttribute('aria-hidden', 'true')
   const ekle = (e: HTMLElement) => {
-    const r = e.getBoundingClientRect(), y = e.cloneNode(true) as HTMLElement
+    const r = e.getBoundingClientRect(), y = kopyaAl(e)
     y.style.cssText += `;position:absolute;margin:0;left:${r.left - k.left}px;top:${r.top - k.top}px;width:${r.width}px;height:${r.height}px;display:${getComputedStyle(e).display}`
     const asil = [e, ...e.querySelectorAll<HTMLElement>('.kayar')], kopya = [y, ...y.querySelectorAll<HTMLElement>('.kayar')]
     asil.forEach((x, i) => { if (x.scrollTop || x.scrollLeft) kaydir.push([kopya[i], x.scrollTop]) })

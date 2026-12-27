@@ -51,8 +51,8 @@ export function Halka({ oran, boy, kalin, renk = 'var(--ana)', iz = 'var(--iz)',
     </div>
   )
 }
-export const Cubuk = ({ oran }: { oran: number }) => (
-  <div className="cubuk" role="progressbar" aria-valuenow={Math.round(oran * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, oran * 100))}%` }} /></div>
+export const Cubuk = ({ oran, ad = 'İlerleme' }: { oran: number; ad?: string }) => (
+  <div className="cubuk" role="progressbar" aria-label={ad} aria-valuenow={Math.round(oran * 100)} aria-valuemin={0} aria-valuemax={100}><i style={{ width: `${Math.min(100, Math.max(0, oran * 100))}%` }} /></div>
 )
 const UYE_RENK = ['#8A3B2C', '#2F6F8F', '#5B4A86', '#8F6420', '#A0446A', '#3D4756', '#4A6B2A']
 export function UyeSimge({ u, ben, alindi, boy }: { u: Uye; ben: boolean; alindi: number; boy: number }) {

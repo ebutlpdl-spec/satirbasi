@@ -59,7 +59,8 @@ export function PdfSayfalar({ id, sayfa, adet, degis, dokun }: { id: string; say
     if (ic.current) ic.current.style.transform = `translate(${q.x}px,${q.y}px) scale(${q.s})`
   }, [o.en, o.boy, W, H])
   useLayoutEffect(uygula, [uygula])
-  useLayoutEffect(() => { d.current = { s: 1, x: 0, y: 0 }; setNet(1); uygula(); if (serit.current) { serit.current.getAnimations().forEach((a) => a.cancel()); serit.current.style.transform = '' } }, [sayfa])
+  const alttan = useRef(false) // tekerlekle geri dönülünce önceki sayfa sonundan açılır
+  useLayoutEffect(() => { d.current = { s: 1, x: 0, y: alttan.current ? -1e6 : 0 }; alttan.current = false; setNet(1); uygula(); if (serit.current) { serit.current.getAnimations().forEach((a) => a.cancel()); serit.current.style.transform = '' } }, [sayfa])
   const bekle = useRef<ReturnType<typeof setTimeout>>(undefined)
   const netlestir = () => { clearTimeout(bekle.current); bekle.current = setTimeout(() => setNet(Math.min(4, Math.max(1, Math.round(d.current.s * 2) / 2))), 180) }
 
@@ -135,13 +136,30 @@ export function PdfSayfalar({ id, sayfa, adet, degis, dokun }: { id: string; say
     else { sonDokunus.current = { t: e.timeStamp, x: c.x, y: c.y }; tekDokunus.current = setTimeout(dokun, 300) }
   }
   // Bilgisayar: tekerlek kaydırır, Ctrl ile büyütür; ok tuşları sayfa çevirir.
+  // Sayfanın sonunda kısa bir ara verip tekerleği çevirmeye devam edince sonraki sayfaya geçilir.
+  const tek = useRef({ t: 0, birik: 0, kilit: true })
   useEffect(() => {
     const e = kap.current!
     const f = (o: WheelEvent) => {
       o.preventDefault()
       const r = e.getBoundingClientRect(), q = d.current
       if (o.ctrlKey) return buyut(q.s * Math.exp(-o.deltaY / 200), o.clientX - r.left, o.clientY - r.top)
-      q.x -= o.deltaX; q.y -= o.deltaY; uygula()
+      const once = q.y, dy = o.deltaMode === 1 ? o.deltaY * 32 : o.deltaY, k = tek.current
+      q.x -= o.deltaX; q.y -= dy; uygula()
+      if (o.timeStamp - k.t > 180) { k.birik = 0; k.kilit = false } // yeni bir itiş
+      k.t = o.timeStamp
+      if (Math.abs(q.y - once) > 0.5) { k.kilit = true; return } // bu itişle sayfa kaydı, aynı itiş sayfa çevirmesin
+      if (k.kilit || Math.abs(o.deltaX) > Math.abs(dy)) return
+      k.birik += dy
+      if (Math.abs(k.birik) < 60) return
+      k.kilit = true
+      const yon = k.birik > 0 ? 1 : -1
+      if (yon < 0 && sayfa > 0) {
+        alttan.current = true
+        const y = yer(sayfa - 1), onceki = serit.current!.lastElementChild!.firstElementChild as HTMLElement
+        if (y.boy > H) onceki.style.transform = `translate(${(W - y.en) / 2}px,${H - y.boy}px)`
+      }
+      cevir(yon)
     }
     const t = (o: KeyboardEvent) => {
       if ((o.target as Element).closest?.('input,textarea,dialog')) return
@@ -151,7 +169,7 @@ export function PdfSayfalar({ id, sayfa, adet, degis, dokun }: { id: string; say
     }
     e.addEventListener('wheel', f, { passive: false }); window.addEventListener('keydown', t)
     return () => { e.removeEventListener('wheel', f); window.removeEventListener('keydown', t) }
-  }, [cevir, uygula])
+  }, [cevir, uygula, sayfa, W, H]) // yer() boyları her çağrıda güncel listeden okur
   useEffect(() => () => { clearTimeout(bekle.current); clearTimeout(tekDokunus.current); cancelAnimationFrame(savrul.current) }, [])
 
   const dpr = Math.min(3, window.devicePixelRatio || 1)

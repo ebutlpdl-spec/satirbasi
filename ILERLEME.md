@@ -6,10 +6,14 @@
 - İki kullanıcı ve iki cihazla uçtan uca test (`e2e/calistir.mjs`), internetsiz ve dar ekran testi (`e2e/internetsiz.mjs`).
 - Bilgisayar düzeni (solda menü) ve "Bu cihaza yükle" düğmesi (Chrome, Edge). Kurulum rehberi bilgisayara göre yazıldı.
 - GitHub Pages açıldı, uygulama yayında: https://ebutlpdl-spec.github.io/satirbasi/
+- Kitabı uygulamada okuma: EPUB, PDF (sayfa ve metin görünümü), taranmış PDF (yazıya çevirme cihazda), 31 hazır kitap, yazı boyutu, renk, soluk yerleri, kaldığın yer, süre.
+- Sesli okuma: kayıt, takılma ve farklı okuma bulma (cihazda), sonuç, düzeltme, haftalık gidiş, deneme okuması. Ayarlar'dan açılır.
+- Ekran geçişleri, aşağıdan açılan bölmeler, dokunma tepkileri, iPhone açılış resimleri.
+- Testler: `npm test`, `node e2e/calistir.mjs`, `node e2e/internetsiz.mjs`, `node e2e/okuma.mjs` (yayın sürümü, internetsiz okuma ve sesli okuma).
 - Supabase projesi kuruldu ve bağlandı. Gerçek sunucuda deneme: `ADRES=… node e2e/canli.mjs` (geçici hesap açar ve siler).
 
 ## Kalan
-- Gerçek iPhone'da deneme.
+- Gerçek iPhone'da deneme: geçişler, mikrofon, sesli okumanın doğruluğu.
 - Bildirimler: kullanıcıyla birlikte, sonra.
 
 ## Kararlar
@@ -20,4 +24,8 @@
 - Şifre yenileme: Supabase'in ücretsiz e-postası sadece proje sahibinin adresine gider; arkadaşlar için çalışmaz.
 - Hesaba girerken hesaptaki ayarlar telefondakinin yerine geçer; kitaplar ve okumalar birleşir.
 - Çalışan sayaç cihaza özeldir, eşitlenmez; kaydedilen okuma eşitlenir.
+- Ses ölçümü: konuşma modeli kitabın metniyle hizalanır, durma, uzatma ve tekrarlar ayrıca sesin kendisinden aranır (`src/ses`). Ayrı tutulan 600 kayıtta, içine konan 1003 takılmanın %89'u bulundu; temiz kısa kayıtta dakikada 0,5, uzun ya da gürültülü kayıtta 1,4-2,4 fazladan işaret çıktı. Hece tekrarı en zoru (%76).
+- Ses kaydı kendi biçimimizde saklanır (dakikası 0,5 MB); kullanıcı istemezse sonuç ekranından çıkınca silinir. Sesli okuma sonuçları ve kitap dosyaları sunucuya gitmez.
+- Uygulamada okurken 5 dakika dokunulmazsa süre durur; mikrofon açıkken durmaz.
+- `main` dalına gönderilen her değişiklik yayına çıkar; büyük işler `gelistirme` dalında yapılır.
 - Tarayıcı testleri aynı anda değil sırayla çalıştırılır (ikisi de derleme yapar).

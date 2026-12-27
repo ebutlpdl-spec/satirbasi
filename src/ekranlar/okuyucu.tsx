@@ -157,6 +157,8 @@ function Acik({ k, d, ilk, sesli }: { k: Kitap; d: Dosya; ilk: Konum; sesli: boo
     e.scrollTop = x ? x.offsetTop - bosluk() : 0
   }, [])
   const kendi = useRef(false) // kullanıcı kaydırdıysa geç yüklenen resim yeri değiştirmesin
+  // Sabit kalmalı: değişirse kaydırırken her karede bütün yazı yeniden çizilir.
+  const resimYuklendi = useCallback(() => { if (!kendi.current) otur() }, [otur])
   useLayoutEffect(() => { kendi.current = false; otur(); olc() }, [gosterilen, g.yazi, g.aralik, g.soluk, otur])
   useEffect(() => {
     const e = kay.current
@@ -178,7 +180,8 @@ function Acik({ k, d, ilk, sesli }: { k: Kitap; d: Dosya; ilk: Konum; sesli: boo
     gorunen()
     yerDegisti({ b: met.no, p: sonda ? met.p.length - 1 : a }, met)
     const parca = d.bolumler[met.no].harf / d.bolumler.reduce((t, x) => t + x.harf, 0), once = d.bolumler.slice(0, met.no).reduce((t, x) => t + x.harf, 0) / d.bolumler.reduce((t, x) => t + x.harf, 0)
-    setOran(once + parca * (sonda ? 1 : Math.min(1, e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight))))
+    // Çubuk ancak gözle görülecek kadar değişince yeniden çizilir.
+    setOran(Math.round((once + parca * (sonda ? 1 : Math.min(1, e.scrollTop / Math.max(1, e.scrollHeight - e.clientHeight)))) * 400) / 400)
   }
   /** Sesli okuma sürerken her bölümde ekrana gelen ilk ve son paragraf. */
   const izlenen = useRef<Map<number, [number, number]> | null>(null)
@@ -286,7 +289,7 @@ function Acik({ k, d, ilk, sesli }: { k: Kitap; d: Dosya; ilk: Konum; sesli: boo
             {gosterilen ? <>
               {b > 0 && !kayit && <button className="baglanti bolum-dugme" onClick={() => bolumeGit(b - 1)}><ChevronLeft size={18} /> {pdf ? 'Önceki sayfa' : 'Önceki bölüm'}</button>}
               {!pdf && d.bolumler[b].ad && !(gosterilen.p[0]?.tur === 'b') && d.bolumler.length > 1 && <h2>{d.bolumler[b].ad}</h2>}
-              <Yazi p={gosterilen.p} soluk={g.soluk} kitap={k.id} yuklendi={() => { if (!kendi.current) otur() }} />
+              <Yazi p={gosterilen.p} soluk={g.soluk} kitap={k.id} yuklendi={resimYuklendi} />
               {!gosterilen.p.length && <p className="soluk orta" style={{ textIndent: 0 }}>Bu sayfada yazı yok.</p>}
               <div className="okur-son">{sonBolum ? (kayit ? null : <button className="dugme" onClick={bitir}><Trophy size={19} /> {k.durum === 'bitti' ? 'Kitap sonu kartı' : 'Kitabı bitirdim'}</button>)
                 : <button className="dugme ince" onClick={() => bolumeGit(b + 1)}>{pdf ? 'Sonraki sayfa' : (d.bolumler[b + 1].ad || 'Sonraki bölüm')} <ChevronRight size={19} /></button>}</div>

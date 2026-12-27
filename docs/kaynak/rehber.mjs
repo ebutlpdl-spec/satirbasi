@@ -77,7 +77,13 @@ ${adim('Arkadaşın katılsın', 'Arkadaşın adresi açar, ana ekranına ekler 
 <p class="kucuk">Bu rehberdeki ekranlar uygulamanın gerçek görüntüleridir, içlerindeki kişiler ve sayılar denemedir.</p>
 <div class="kutu"><p><b>Android kullanan arkadaşın</b> adresi Chrome’da açar, sağ üstteki üç noktaya dokunur ve “Ana ekrana ekle”yi seçer.</p></div>
 <h3>Odada ne görünür?</h3>
-<ul><li><b>Her zaman:</b> hedefe ulaşma, okuma süresi, seri.</li><li><b>Kapatılabilir:</b> okuduğun kitap, “şu an okuyor” bilgisi, bitirdiğin kitap sayısı. Ayarlar › Odada görünenler.</li><li><b>Asla:</b> pazar puanların, notların, alıntıların, nefes egzersizlerin.</li></ul>
+<ul><li><b>Her zaman:</b> hedefe ulaşma, okuma süresi, seri.</li><li><b>Kapatılabilir:</b> okuduğun kitap, “şu an okuyor” bilgisi, bitirdiğin kitap sayısı. Ayarlar › Odada görünenler.</li><li><b>Asla:</b> pazar puanların, notların, alıntıların, nefes egzersizlerin, sesli okuma sonuçların.</li></ul>
+
+<h2>Kitabı uygulamada okumak</h2>
+<ul><li><b>Kitap ekle:</b> Kitaplık’ta artıya dokun. “Dosyadan” kendi EPUB ya da PDF dosyanı, “Hazır kitaplar” telifi bitmiş hikâyeleri ekler. Dosya, eklediğin cihazda kalır. Diğer cihaza ayrıca eklersin, kaldığın yer eşitlenir.</li>
+<li><b>Sesli okuma:</b> Kapalı gelir. Ayarlar › Sesli okuma’dan aç, sonra ses paketini indir (bir kez 53 MB, Wi-Fi iyi olur). Aynı yerdeki “Deneme okuması” ile sesini ne kadar doğru ölçtüğüne bak.</li>
+<li><b>Sonuç:</b> Okurken uyarı çıkmaz. Bitirince takıldığın yerler işaretlenir. Yanlış işarete dokunup kaldırabilirsin. Sesin cihazdan çıkmaz, sonuçları sadece sen görürsün.</li></ul>
+<div class="res"><figure>${g('ekle')}Kitap ekleme</figure><figure>${g('okuma')}Okuma ekranı</figure><figure>${g('sonuc')}Sesli okuma sonucu</figure></div>
 
 <h2>Sorun olursa</h2>
 ${[['Siteyi açınca “404” yazıyor.', '1. iş tamamlanmamıştır ya da yayın sürüyordur. 5 dakika bekle, sonra Claude’a “site açılmıyor” yaz.'],
@@ -86,6 +92,8 @@ ${[['Siteyi açınca “404” yazıyor.', '1. iş tamamlanmamıştır ya da yay
 ['Arkadaşım şifresini unuttu.', 'Supabase’in ücretsiz e-postası sadece proje sahibinin kendi adresine gider, arkadaşına şifre yenileme mesajı ulaşmaz. Arkadaşın yeni bir hesap açabilir. Bu yüzden şifreyi cihaza kaydetmek önemli.'],
 ['Sayacı kapatmayı unuttum.', 'Bitir’i seç, “Süreyi azalt” ile gerçekten okuduğun dakikayı yaz.'],
 ['Nefes egzersizinde ses yok.', 'iPhone sessizdeyken web uygulamalarının sesi duyulmayabilir. Sessiz modu kapat ve sesi aç.'],
+['Satın aldığım e-kitap açılmıyor.', 'Bazı kitaplar kilitli satılır ve sadece satıcının kendi uygulamasında açılır. Bunlar Satırbaşı’na eklenemez. Almadan önce “DRM’siz EPUB” ya da “PDF” yazıp yazmadığına bak.'],
+['Sesli okumada mikrofon açılmıyor.', 'Mikrofon izni sorusunda “İzin Ver”i seç. Soru çıkmıyorsa uygulamayı kapatıp yeniden aç.'],
 ['Uygulama eski görünüyor.', 'Kapatıp aç. “Yeni sürüm hazır · Yenile” yazısı çıkarsa seç.'],
 ['Hesabım olmadan uygulamayı sildim.', 'Hesapsız kayıtlar sadece o cihazda durur. Tarayıcı verisi ya da simge silinince gider. Hesap aç ya da ara sıra Ayarlar › Yedek al’ı kullan.']].map(([a, b]) => `<div class="soru"><h3>${a}</h3><p>${b}</p></div>`).join('')}
 

@@ -9,7 +9,7 @@
   --ana: #2b7a69; --vurgu: #7cc4af; --zemin: #0f1a17; --kart: #182521; --cizgi: #2a3a34; --iz: #2c3b36;
   --yazi: #f3ecda; --soluk: #a9b5aa; --krem: #2f2a1b; --krem-cizgi: #4a4126; --kahve: #eac57c; --acik: #20352e;
   --cubuk: #4d9c86; --canli: #6fd09a; --hata: #f0917f;
-  --t0: #22302b; --t1: #28493f; --t2: #2d6354; --t3: #3a8571; --t4: #7cc4af;
+  --t0: #22302b; --t1: #28493f; --t2: #2d6354; --t3: #37806c; --t4: #7cc4af;
   color-scheme: dark;
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -112,7 +112,7 @@ textarea { min-height: 96px; resize: vertical; display: block; } input::placehol
 .yildizlar { display: flex; justify-content: center; } .yildizlar button { width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #f1c56b; }
 .alinti-foto { width: 100%; border-radius: 12px; display: block; margin-bottom: 12px; background: var(--iz); } .liste-foto { max-height: 190px; object-fit: cover; }
 .alinti-metin { font: 500 17px/1.45 Lora, serif; white-space: pre-wrap; overflow-wrap: anywhere; margin-bottom: 10px; }
-.uste-serit { position: absolute; left: 14px; right: 14px; bottom: calc(80px + var(--alt)); z-index: 5; }
+.uste-serit { position: absolute; left: 14px; width: calc(100% - 28px); animation: gel .3s var(--yay); bottom: calc(80px + var(--alt)); z-index: 5; }
 @media (max-width: 345px) { .gunler { padding-left: 0; } h1 { font-size: 25px; } }
 @media (max-height: 640px) { .sayac { font-size: 44px; } }
 @media (prefers-reduced-motion: reduce) { *, ::before, ::after, ::backdrop { animation: none !important; transition: none !important; } }
