@@ -16,6 +16,8 @@ pg "$PSQL -d $VT" < "$DIZIN/../schema.sql"
 # İkinci kez çalıştırmak da hata vermemeli.
 pg "$PSQL -d $VT" < "$DIZIN/../schema.sql"
 pg "$PSQL -d $VT" < "$DIZIN/testler.sql"
+# Bildirim imzaları bağımsız bir kütüphaneyle (Node) doğrulanır.
+pg "psql -X -q -t -A -v ON_ERROR_STOP=1 -d $VT" < "$DIZIN/imza.sql" | node "$DIZIN/imza.mjs"
 # Eski sürümden (kişi başına tek oda) yükseltme: odalar ve üyelikler korunmalı.
 pg "dropdb --if-exists $VT; createdb $VT" >/dev/null 2>&1
 pg "$PSQL -d $VT" < "$DIZIN/taklit.sql"

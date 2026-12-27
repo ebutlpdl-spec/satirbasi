@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Mic, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound, Wind } from 'lucide-react'
+import { Bell, BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Mic, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound, Wind } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Alan, Anahtar, Baslik, Secim, usePencere } from '../ortak'
@@ -8,6 +8,7 @@ import { hataYaz, sb, useOturum } from '../veri/supabase'
 import { dosyaVer, yedekAl, yedekYukle } from '../veri/yedek'
 import { temaAl, temaUygula } from '../tema'
 import { uygulamayiYukle, useYuklenebilir } from '../yukle'
+import { bildirimAc, bildirimKapat, useBildirim } from '../bildirim'
 import { git } from '../yol'
 import { YeniSifre } from './giris'
 import { PaketYaprak, sesliYaz, useSesliAcik } from './seslipanel'
@@ -26,7 +27,7 @@ export function Ayarlar() {
     const n = await gonderilmemis(), cihazda = (await vt.dosyalar.filter((d) => d.tur !== 'hazir').count()) + (await vt.sesli.count())
     setMesgul(false)
     if (!(await sor({ baslik: 'Çıkış yapılsın mı?', metin: n ? `${n} kayıt henüz sunucuya gitmedi. Şimdi çıkarsan bunlar silinir. İnternete bağlanıp tekrar deneyebilirsin.` : 'Kayıtların hesabında duruyor. Giriş yapınca geri gelir.' + (cihazda ? ' Kitap dosyaların ve sesli okuma sonuçların sadece bu cihazda duruyor, çıkınca silinir.' : ''), evet: n ? 'Yine de çık' : 'Çıkış yap', tehlikeli: n > 0 }))) return
-    await sb!.auth.signOut({ scope: 'local' }); await yereliSil(); git('/', true)
+    await bildirimKapat(); await sb!.auth.signOut({ scope: 'local' }); await yereliSil(); git('/', true)
   }
   const hesapSil = async () => {
     if (!(await sor({ baslik: 'Hesabın silinsin mi?', metin: 'Tüm kitapların, okumaların, alıntıların ve puanların kalıcı olarak silinir. Geri alınamaz.', evet: 'Devam et', tehlikeli: true }))) return
@@ -55,6 +56,7 @@ export function Ayarlar() {
           <b className="serif orta" style={{ minWidth: 60, fontSize: 19 }}>{ayar.hedef_dk} dk</b>
           <button className="yuvar" aria-label="Hedefi artır" disabled={ayar.hedef_dk >= 300} onClick={() => ayarKaydet({ hedef_dk: Math.min(300, ayar.hedef_dk + 5) })}><Plus size={20} /></button></div>
       </div>
+      <BildirimAyar />
       <h3>Görünüm</h3>
       <Secim ad="Görünüm" deger={tema} secenekler={[['acik', 'Açık'], ['koyu', 'Koyu'], ['sistem', 'Otomatik']]} sec={(t) => { setTema(t); temaUygula(t) }} />
       <SesliAyar />
@@ -85,6 +87,20 @@ export function Ayarlar() {
       <p className="soluk orta" style={{ marginTop: 18 }}>Satırbaşı {__SURUM__}</p>
     </main>
   )
+}
+/** Günde en fazla bir bildirim; bu cihaz için açılır. */
+function BildirimAyar() {
+  const durum = useBildirim(), { soyle } = usePencere(), [mesgul, setMesgul] = useState(false)
+  if (durum === 'yok') return null
+  const metin = { ekle: 'Ana ekrana eklediğin uygulamada açılır', engelli: 'Bildirim izni kapalı. Cihazının bildirim ayarlarından Satırbaşı’na izin ver.', kapali: 'Hedefin kalırsa 21.00’de gelir', acik: 'Hedefin kalırsa 21.00’de gelir' }[durum]
+  return <div className="kart sira">
+    <Bell size={20} style={{ flex: 'none', color: 'var(--vurgu)' }} /><span className="esnek"><b>Akşam hatırlatması</b><br /><span className="soluk">{metin}</span></span>
+    {(durum === 'acik' || durum === 'kapali') && <Anahtar ad="Akşam hatırlatması" acik={durum === 'acik'} degis={async (a) => {
+      if (mesgul) return
+      setMesgul(true)
+      try { if (a) soyle(await bildirimAc()); else await bildirimKapat() } finally { setMesgul(false) }
+    }} />}
+  </div>
 }
 function SesliAyar() {
   const acik = useSesliAcik(), { sor, soyle } = usePencere()

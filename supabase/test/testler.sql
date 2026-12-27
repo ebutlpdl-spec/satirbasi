@@ -173,3 +173,87 @@ select pg_temp.giris('0a');
 select hesabimi_sil();
 reset role;
 select pg_temp.esit((select count(*) from kayitlar where user_id = '00000000-0000-0000-0000-00000000000a'), 0::bigint, 'hesap silinince kayıtlar silinir');
+
+-- ---------------------------------------------------------------- akşam bildirimi
+select pg_temp.esit((select count(*) || ' ' || min(schedule) from cron.job), '1 0 18 * * *', 'bildirim her akşam 21:00''e (18:00 UTC) kurulu, ikinci kurulum çoğaltmaz');
+create function pg_temp.adres(h text, kod int default 201) returns text language sql as $$ select 'https://web.push.apple.com/' || h || '-kod' || kod $$;
+create function pg_temp.akşam() returns text language plpgsql as $$
+begin truncate extensions.istekler; perform public.aksam_bildirimi();
+  return coalesce((select string_agg(substring((r).uri from '[^/]+$'), ' ' order by (r).uri) from extensions.istekler), ''); end $$;
+grant execute on all functions in schema pg_temp to authenticated, anon;
+delete from public.kayitlar where user_id = '00000000-0000-0000-0000-00000000000b';
+
+set role anon;
+do $$ begin perform public.bildirim_ac('https://web.push.apple.com/x'); raise exception 'BAŞARISIZ: girişsiz bildirim açıldı';
+exception when insufficient_privilege then raise notice 'tamam: girişsiz bildirim açılamaz'; end $$;
+set role authenticated;
+do $$ declare f text; begin
+  foreach f in array array['public.aksam_bildirimi()', 'public.bildirim_gonder(''x'')', 'public.bugun_kalan(auth.uid())', 'public.es256(1,''x'')', '(select gizli from public.bildirim_anahtari_gizli)', '(select count(*) from public.bildirim_cihazlari)', '(select count(*) from public.bildirim_jetonlari)'] loop
+    begin execute 'select ' || f; raise exception 'BAŞARISIZ: % açık', f;
+    exception when insufficient_privilege then raise notice 'tamam: % kapalı', f; end;
+  end loop;
+end $$;
+select pg_temp.giris('0b');
+select pg_temp.esit(length(bildirim_anahtari()), 87, 'açık anahtar 65 bayt');
+select pg_temp.esit(bildirim_ac('https://kotu.example.com/x') ->> 'hata', 'adres', 'bilinmeyen adrese istek gitmez');
+select pg_temp.esit(bildirim_ac('https://web.push.apple.com.kotu.com/x') ->> 'hata', 'adres', 'benzer adrese istek gitmez');
+select pg_temp.esit(bildirim_ac('https://web.push.apple.com/x@kotu.com y') ->> 'hata', 'adres', 'boşluklu adres alınmaz');
+select pg_temp.esit(bildirim_ac(pg_temp.adres('b')) ->> 'tamam', 'true', 'bildirim açıldı');
+select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'kod', '201', 'deneme bildirimi gitti');
+select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'hata', 'bekle', 'deneme dakikada bir kez');
+select pg_temp.giris('0c');
+select pg_temp.esit(bildirim_dene(pg_temp.adres('b')) ->> 'hata', 'bekle', 'başkasının cihazına deneme gitmez');
+select bildirim_kapat(pg_temp.adres('b'));
+reset role;
+select pg_temp.esit((select count(*) from bildirim_cihazlari), 1::bigint, 'başkasının bildirimi kapatılamaz');
+select pg_temp.esit((select (r).method || (r).content || length((r).content) || ((r).headers)[2].value from extensions.istekler limit 1), 'POST010800', 'istek içeriksiz, 3 saat bekler');
+
+-- Hedef durumuna göre
+select pg_temp.esit(pg_temp.akşam(), 'b-kod201', 'hiç okumayana gider');
+set role authenticated; select pg_temp.giris('0b');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('ayarlar','ayar','{"hedef_dk":20,"nefes_hedef":2}',1),
+  ('okumalar','o1',jsonb_build_object('tarih',pg_temp.gun(0),'sure',600,'olculdu',true),1), ('okumalar','elle',jsonb_build_object('tarih',pg_temp.gun(0),'sure',6000,'olculdu',false),1),
+  ('okumalar','dun',jsonb_build_object('tarih',pg_temp.gun(1),'sure',6000,'olculdu',true),1);
+set role anon; select pg_temp.giris(null);
+select pg_temp.esit(bildirim_kalan(pg_temp.adres('b')), '{"okuma":600,"nefes":0}', 'kalan süre: elle ve dünkü sayılmaz, hiç egzersiz yapmayana egzersiz yok');
+select pg_temp.esit(bildirim_kalan(pg_temp.adres('yok')), null, 'bilinmeyen adrese bilgi dönmez');
+reset role;
+select pg_temp.esit(pg_temp.akşam(), 'b-kod201', 'hedefi eksik olana gider');
+set role authenticated; select pg_temp.giris('0b');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('durum','durum',jsonb_build_object('baslangic', extract(epoch from now())*1000 - 600000),1);
+reset role; select pg_temp.esit(pg_temp.akşam(), '', 'o sırada okuyana gitmez');
+set role authenticated; select pg_temp.giris('0b');
+update kayitlar set veri = jsonb_build_object('baslangic', extract(epoch from now())*1000 - 5*3600000), guncellendi = 2 where tablo = 'durum';
+reset role; select pg_temp.esit(pg_temp.akşam(), 'b-kod201', 'unutulmuş sayaç bildirimi engellemez');
+set role authenticated; select pg_temp.giris('0b');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('okumalar','o2',jsonb_build_object('tarih',pg_temp.gun(0),'sure',600,'olculdu',true),1);
+reset role; select pg_temp.esit(pg_temp.akşam(), '', 'hedefi tamam olana gitmez');
+set role authenticated; select pg_temp.giris('0b');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('nefesler','n1',jsonb_build_object('tarih',pg_temp.gun(9),'sure',300),1), ('nefesler','n2',jsonb_build_object('tarih',pg_temp.gun(1),'sure',0,'dondu',true),1);
+reset role; select pg_temp.esit(pg_temp.akşam(), '', 'bir haftadır egzersiz yapmayana egzersiz hatırlatılmaz');
+set role authenticated; select pg_temp.giris('0b');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('nefesler','n3',jsonb_build_object('tarih',pg_temp.gun(2),'sure',60),1), ('nefesler','n4',jsonb_build_object('tarih',pg_temp.gun(0),'sure',60),1);
+reset role; select pg_temp.esit(pg_temp.akşam(), 'b-kod201', 'egzersizi eksik kalana gider');
+select pg_temp.esit(bildirim_kalan(pg_temp.adres('b')), '{"okuma":0,"nefes":60}', 'sadece egzersiz kaldı');
+
+-- Cihazlar
+set role authenticated; select pg_temp.giris('0b');
+select bildirim_ac(pg_temp.adres('b2', 410)), bildirim_ac(pg_temp.adres('b3', 0)), bildirim_ac(pg_temp.adres('b4', 403));
+reset role; select pg_temp.esit(pg_temp.akşam(), 'b-kod201 b2-kod410 b4-kod403', 'bir cihazın hatası diğerlerini durdurmaz');
+select pg_temp.esit((select string_agg(coalesce(durum, -1)::text, ' ' order by adres) from bildirim_cihazlari), '201 0 403', 'kapanan cihaz silinir, son cevap yazılır');
+set role authenticated; select pg_temp.giris('0b');
+do $$ begin for i in 5..9 loop perform public.bildirim_ac('https://fcm.googleapis.com/fcm/send/' || i); perform pg_sleep(0.002); end loop; end $$;
+reset role;
+select pg_temp.esit((select count(*) from bildirim_cihazlari), 5::bigint, 'kişi başına en fazla 5 cihaz');
+set role authenticated; select pg_temp.giris('0c');
+select bildirim_ac('https://fcm.googleapis.com/fcm/send/9');
+reset role;
+select pg_temp.esit((select right(user_id::text, 2) from bildirim_cihazlari where adres like '%/9'), '0c', 'aynı cihazda hesap değişince bildirim yeni hesaba geçer');
+select pg_temp.akşam(); select pg_temp.akşam();
+select pg_temp.esit((select count(*) from bildirim_jetonlari), 2::bigint, 'servis başına tek kimlik jetonu');
+set role authenticated; select pg_temp.giris('0c'); select hesabimi_sil(); reset role;
+select pg_temp.esit((select count(*) from bildirim_cihazlari where adres like '%/9'), 0::bigint, 'hesap silinince cihaz da silinir');
+alter function extensions.http(extensions.http_request) rename to http_yok; create function cron.schedule(text, text) returns bigint language sql as 'select 1::bigint';
+set role authenticated; select pg_temp.giris('0b');
+select pg_temp.esit(bildirim_anahtari(), null, 'gönderme parçası yoksa uygulama ayarı gizler');
+reset role; alter function extensions.http_yok(extensions.http_request) rename to http;

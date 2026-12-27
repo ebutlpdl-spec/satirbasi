@@ -7,6 +7,7 @@ Kitap okuma takibi ve nefes egzersizi. Ana ekrana eklenen, ücretsiz bir web uyg
 - Sesli okurken takılan yerleri bulma; ses cihazdan çıkmaz
 - Dört nefes ritmi, günlük egzersiz hedefi, isteğe bağlı dondurulabilen seri ve haftada bir "Bu hafta nasıldın?" sorusu
 - Arkadaş odaları: hedefler, süreler ve seriler; egzersiz kişi isterse görünür, notlar ve alıntılar gizli kalır
+- Akşam hatırlatması: hedef eksik kaldıysa 21.00'de tek bildirim
 - İnternetsiz çalışır, hesap açılırsa cihazlar arasında eşitlenir
 
 Adres: https://ebutlpdl-spec.github.io/satirbasi/

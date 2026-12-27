@@ -86,6 +86,11 @@ ${adim('Arkadaşın katılsın', 'Arkadaşın adresi açar, ana ekranına ekler 
 <li><b>Sesli okuma:</b> Kapalı gelir. Ayarlar › Sesli okuma’dan aç, sonra ses paketini indir (bir kez 53 MB, Wi-Fi iyi olur). Aynı yerdeki “Deneme okuması” ile sesini ne kadar doğru ölçtüğüne bak.</li>
 <li><b>Sonuç:</b> Okurken uyarı çıkmaz. Bitirince takıldığın yerler işaretlenir. Yanlış işarete dokunup kaldırabilirsin. Sesin cihazdan çıkmaz, sonuçları sadece sen görürsün.</li></ul>
 <div class="res"><figure>${g('ekle')}Kitap ekleme</figure><figure>${g('okuma')}Okuma ekranı</figure><figure>${g('sonuc')}Sesli okuma sonucu</figure></div>
+<h3>Akşam hatırlatması</h3>
+<ul><li><b>Açma:</b> Ayarlar’da <b>Akşam hatırlatması</b>’nı aç, izin sorusunda <b>İzin Ver</b>’i seç. Hemen bir deneme bildirimi gelir.</li>
+<li><b>Ne zaman gelir:</b> 21.00’de, günde en fazla bir kez. Hedefin tamamsa ya da o sırada okuyorsan gelmez.</li>
+<li><b>iPhone:</b> Sadece ana ekrandaki simgeden açılan uygulamada çalışır, iOS 16.4 ya da üstü gerekir.</li>
+<li><b>Bilgisayar:</b> Chrome ya da Edge tamamen kapalıysa gelmeyebilir. Her cihazda ayrı açılır.</li></ul>
 
 <h2>Sorun olursa</h2>
 ${[['Siteyi açınca “404” yazıyor.', '1. iş tamamlanmamıştır ya da yayın sürüyordur. 5 dakika bekle, sonra Claude’a “site açılmıyor” yaz.'],
@@ -93,6 +98,7 @@ ${[['Siteyi açınca “404” yazıyor.', '1. iş tamamlanmamıştır ya da yay
 ['Bilgisayardaki kitap telefonda görünmüyor.', 'İki cihazda da aynı e-postayla girdiğini Ayarlar’dan kontrol et. Aynı yerdeki e-posta satırına dokununca hemen eşitlenir.'],
 ['Arkadaşım şifresini unuttu.', 'Supabase’in ücretsiz e-postası sadece proje sahibinin kendi adresine gider, arkadaşına şifre yenileme mesajı ulaşmaz. Arkadaşın yeni bir hesap açabilir. Bu yüzden şifreyi cihaza kaydetmek önemli.'],
 ['Sayacı kapatmayı unuttum.', 'Bitir’i seç, “Süreyi azalt” ile gerçekten okuduğun dakikayı yaz.'],
+['Akşam hatırlatması gelmiyor.', 'Hesabına giriş yapmış olmalısın ve cihazın Satırbaşı’nın bildirimlerine izin vermeli. Ayarlar’daki anahtarı kapatıp yeniden aç, deneme bildirimi gelirse çalışıyordur.'],
 ['Nefes egzersizinde ses yok.', 'iPhone sessizdeyken web uygulamalarının sesi duyulmayabilir. Sessiz modu kapat ve sesi aç.'],
 ['Satın aldığım e-kitap açılmıyor.', 'Bazı kitaplar kilitli satılır ve sadece satıcının kendi uygulamasında açılır. Bunlar Satırbaşı’na eklenemez. Almadan önce “DRM’siz EPUB” ya da “PDF” yazıp yazmadığına bak.'],
 ['Sesli okumada mikrofon açılmıyor.', 'Mikrofon izni sorusunda “İzin Ver”i seç. Soru çıkmıyorsa uygulamayı kapatıp yeniden aç.'],
@@ -111,7 +117,7 @@ ${[['Siteyi açınca “404” yazıyor.', '1. iş tamamlanmamıştır ya da yay
 <h3>Yaş şartı</h3>
 <p>GitHub hesabı için en az 13 yaş gerekir. Supabase’in yaş şartı doğrulanamadı, resmî metin burada: ${adres('https://supabase.com/terms')}</p>
 <h3>Neler bu sürümde yok?</h3>
-<p>Bildirimler sonraki adım, Claude ile birlikte ekleyeceksiniz. iPhone’da web uygulamaları titreşim veremediği için nefes ritmi görüntü ve sesle gösterilir.</p>
+<p>iPhone’da web uygulamaları titreşim veremediği için nefes ritmi görüntü ve sesle gösterilir.</p>
 <p class="kucuk">GitHub, Supabase, Chrome ve iPhone ekranlarının adları Aralık 2026’da internet araması sonuçlarından kontrol edildi, ekranların kendisi görülmedi. Siteler düğmelerin yerini değiştirebilir.</p>
 
 ${bolum('')}<h2><small>EK 1 · SADECE 2. İŞTEKİ ANAHTARI VERMEK İSTEMEZSEN</small>Anahtar vermeden elle kurma</h2>

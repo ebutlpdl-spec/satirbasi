@@ -14,6 +14,8 @@ const istek: typeof fetch = (a, b) => {
   b?.signal?.addEventListener('abort', () => k.abort())
   return fetch(a, { ...b, signal: k.signal }).finally(() => clearTimeout(t))
 }
+/** Bildirimi hazırlayan parça uygulamanın dışında çalışır; sunucunun adresini buradan alır. */
+export const supabaseAdresi = { url, anahtar }
 export const sb = url && anahtar
   ? createClient(url, anahtar, { auth: { storageKey: 'satirbasi-oturum', flowType: 'implicit' }, global: { fetch: istek } })
   : null

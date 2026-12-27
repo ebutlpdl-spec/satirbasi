@@ -12,17 +12,20 @@
 - Testler: `npm test`, `node e2e/calistir.mjs`, `node e2e/internetsiz.mjs`, `node e2e/okuma.mjs` (yayın sürümü, internetsiz okuma ve sesli okuma).
 - Egzersiz: günlük hedef (varsayılan 3 dk), elle süre (1-60 dk), seri, ayda 2 isteğe bağlı dondurma (Nefes ekranındaki kart).
 - Birden fazla oda (en fazla 5; oda adına dokununca liste açılır) ve egzersizi odada isteğe bağlı gösterme (kapalı gelir).
+- Akşam hatırlatması (1.4): Ayarlar'dan açılır, hedef eksikse 21.00'de günde tek bildirim. Testi `node e2e/bildirim.mjs`.
 - Veritabanı 27 Aralık 2026'da 1.3'e yükseltildi; birden fazla oda ve odada egzersiz gerçek sunucuda denendi (`e2e/canli.mjs`).
 - Supabase projesi kuruldu ve bağlandı. Gerçek sunucuda deneme: `ADRES=… node e2e/canli.mjs` (geçici hesap açar ve siler).
 
 ## Kalan
 - Gerçek iPhone'da deneme: geçişler, mikrofon, sesli okumanın doğruluğu.
-- Bildirimler: kullanıcıyla birlikte, sonra.
+- Akşam hatırlatması için `supabase/schema.sql` Supabase'de bir kez daha çalıştırılacak (kullanıcı). O zamana kadar ayarı görünmez. Sonra gerçek gönderim (Apple'ın cevabı) denenecek.
 
 ## Kararlar
 - Pazar sorusu: pazar günü ilk egzersizden sonra sorulur, aynı gün değiştirilebilir. O gün egzersiz yoksa sonraki açılışta bir kez sorulur.
 - Egzersiz serisinde eksik gün kendiliğinden dondurulmaz; son bir haftadaki eksik, haklar yetiyorsa önerilir. Hak, dondurulan günün ayından düşer. Dondurulan gün seriyi bozmaz, gün de eklemez. Hedef gelmeden önceki egzersizler hedefe ulaşmış sayılır.
 - Eski sürümler için `odam()`, `odadan_ayril()` ve `odadan_cikar()` ilk katılınan odayla çalışmayı sürdürür. `supabase/test/sema_1_2.sql` yükseltme testi içindir.
+- Bildirim ücretsiz ve ek sunucusuz: zamanlamayı `pg_cron` (18:00 UTC), gönderimi `http` eklentisi yapar, kimlik imzası (ES256) `schema.sql` içindedir ve testte Node ile doğrulanır. İstek içeriksizdir; yazıyı cihazdaki `public/bildirim.js` yazar, kalan süreyi cihazdan ve sunucudan alıp küçüğünü gösterir.
+- Son 7 günde egzersiz yapmayana egzersiz hatırlatılmaz; o sırada sayacı açık olana bildirim gitmez. Arkadaş bildirimi yok (kullanıcı istemedi).
 - Sayacı unutan kişi bitirirken süreyi azaltabilir, artıramaz.
 - Hedef değişince geçmiş günler etkilenmez: her okuma o günkü hedefi saklar.
 - Odadan çıkarılan kişi geri giremesin diye davet kodu değişir.

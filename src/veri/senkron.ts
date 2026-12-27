@@ -9,6 +9,7 @@ import { oturumAl, sb } from './supabase'
 import { ilkGunuYaz } from './islemler'
 import { sayacYaz } from '../core/sayac'
 import { okumaUnut } from '../okuyucu/sure'
+import { aboneligiBirak, bildirimTazele } from '../bildirim'
 
 export type SenkronDurumu = 'bekliyor' | 'calisiyor' | 'tamam' | 'hata'
 let durum: SenkronDurumu = 'bekliyor'
@@ -113,6 +114,7 @@ export function senkronKur() {
 }
 
 export async function yereliSil() {
+  await aboneligiBirak() // hesap değişince eski hesabın bildirimi bu cihaza gelmesin
   await vt.transaction('rw', vt.tables, async () => { for (const t of vt.tables) await t.clear() })
   sayacYaz(null); okumaUnut()
 }
@@ -135,4 +137,5 @@ export async function oturumDegisti(s: Session | null) {
     await ilkGunuYaz()
   }
   await senkronla()
+  await bildirimTazele()
 }

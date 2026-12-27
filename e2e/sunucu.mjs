@@ -3,7 +3,7 @@
 import http from 'node:http'
 import { randomUUID } from 'node:crypto'
 import pg from 'pg'
-const havuz = new pg.Pool({ host: '127.0.0.1', user: 'satirbasi_e2e', password: 'e2e', database: 'satirbasi_e2e', max: 5 })
+const havuz = new pg.Pool({ host: '127.0.0.1', user: 'satirbasi_e2e', password: 'e2e', database: process.env.E2E_VT ?? 'satirbasi_e2e', max: 5 })
 const kisiler = new Map(), dosyalar = new Map()
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url')
 const oturum = (k) => {
