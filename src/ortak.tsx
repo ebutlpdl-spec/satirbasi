@@ -106,7 +106,7 @@ export const Bos = ({ simge, baslik, children }: { simge: ReactNode; baslik: str
 export function Yaprak({ acik, kapat, ad, baslik, children }: { acik: boolean; kapat: () => void; ad: string; baslik?: ReactNode; children: ReactNode }) {
   const d = useRef<HTMLDialogElement>(null), tut = useRef<{ y: number; t: number } | null>(null)
   const [dolu, setDolu] = useState(acik) // kapanırken içerik hemen kaybolmasın
-  useEffect(() => (acik ? perdeAc() : undefined), [acik])
+  useEffect(() => (acik ? perdeAc(8 / 15) : undefined), [acik])
   useEffect(() => {
     const e = d.current!
     if (acik) { setDolu(true); if (!e.open) e.showModal(); return }
@@ -149,7 +149,7 @@ export function PencereSaglayici({ children }: { children: ReactNode }) {
   const [soru, setSoru] = useState<(Soru & { cevap: (b: boolean) => void }) | null>(null)
   const [mesaj, setMesaj] = useState<{ m: string; n: number; gidiyor?: boolean } | null>(null)
   const d = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (soru) { d.current?.showModal(); return perdeAc() } }, [soru])
+  useEffect(() => { if (soru) { d.current?.showModal(); return perdeAc(0.6) } }, [soru])
   useEffect(() => {
     if (!mesaj) return
     const t = setTimeout(() => setMesaj(mesaj.gidiyor ? null : { ...mesaj, gidiyor: true }), mesaj.gidiyor ? 200 : 3000)

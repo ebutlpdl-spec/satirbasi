@@ -14,7 +14,8 @@
 }
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 :root { --yay: cubic-bezier(.32, .72, 0, 1); --ust: env(safe-area-inset-top, 0px); --alt: env(safe-area-inset-bottom, 0px); }
-html, body, #root { height: 100%; }
+html, body, #root { height: 100%; } #root { background: var(--zemin); }
+html, body { transition: background-color .28s var(--yay); } /* saatin olduğu şeridin rengi: tema.ts */
 body { margin: 0; background: var(--zemin); color: var(--yazi); font: 400 16px/1.45 Inter, system-ui, sans-serif; overscroll-behavior: none; -webkit-text-size-adjust: 100%; }
 h1, h2, h3, .serif { font-family: Lora, Georgia, serif; font-weight: 600; line-height: 1.22; margin: 0; }
 h1 { font-size: 28px; } h2 { font-size: 22px; } h3 { font: 600 16px/1.4 Inter, sans-serif; margin: 20px 0 9px; }
