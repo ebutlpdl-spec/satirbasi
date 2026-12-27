@@ -138,6 +138,7 @@ function Sonuc({ s, hepsi }: { s: Sesli; hepsi: Sesli[] }) {
         if (!(await sor({ baslik: 'Bu sonuç silinsin mi?', metin: 'İstatistikten de çıkar. Okuma süren silinmez.', evet: 'Sil', tehlikeli: true }))) return
         o.durdur(); geri('/sesli'); await vt.sesKayitlari.delete(s.id); await vt.sesli.delete(s.id); soyle('Sonuç silindi')
       }}><Trash2 size={18} /> Sonucu sil</button>
+      {s.bilgi && <p className="soluk ayrinti orta">Ayrıntı: {s.bilgi}</p>}
       <Yaprak ad="İşaret" acik={secili !== null} kapat={() => { o.durdur(); setSecili(null) }} baslik={secili !== null && kel[secili] ? s.metin.slice(kel[secili].bas, kel[secili].son) : ''}>
         <p className="soluk" style={{ marginBottom: 14, fontSize: 15.5 }}>{sec ? isaretYaz(sec) : 'İşaret yok'}</p>
         {o.var_ && an && <button className="dugme ince" style={{ marginBottom: 11 }} onClick={() => (o.caliyor ? o.durdur() : void o.cal(an[0], an[1]))}>{o.caliyor ? <><Pause size={19} /> Durdur</> : <><Volume2 size={19} /> {sec ? 'Burayı dinle' : 'Buradan dinle'}</>}</button>}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { gunu, saatYaz } from '../core/tarih'
 import { Cubuk, usePencere, Yaprak } from '../ortak'
 import { mikrofonAcik } from '../okuyucu/sure'
-import { Kayit } from '../ses/kayit'
+import { Kayit, SES_YOK } from '../ses/kayit'
 import { paketIndir, PAKET_MB, paketVar } from '../ses/paket'
 import { bekleyenYaz, gecersiz, sonucKur } from '../ses/sonuc'
 import { kimlik, vt } from '../veri/db'
@@ -33,7 +33,7 @@ export function SesliPanel({ istek, bolge, durum }: { istek: number; bolge: Sesl
   useEffect(() => { void paketVar().then((v) => { paketHazir.current = v }, () => {}) }, [hal])
   b.current = bolge
   const { sor, soyle } = usePencere()
-  const uyar = (baslik: string, metin: string) => sor({ baslik, metin, evet: 'Tamam', hayir: '' })
+  const uyar = (baslik: string, metin: string, ayrinti?: string) => sor({ baslik, metin, ayrinti, evet: 'Tamam', hayir: '' })
   const gec = (h: Hal) => { setHal(h); durum(h === 'kayit' || h === 'aciliyor' || h === 'olcuyor') }
 
   const basla = async () => {
@@ -48,7 +48,11 @@ export function SesliPanel({ istek, bolge, durum }: { istek: number; bolge: Sesl
       await k.baslat()
       if (kayit.current !== k) return
       b.current.basladi(); mikrofonAcik(true); gec('kayit')
-    } catch (e) { kayit.current = undefined; gec('kapali'); void uyar('Kayıt başlamadı', (e as Error).message) } finally { calisiyor.current = false }
+    } catch (e) {
+      if (kayit.current !== k) return // vazgeçildi
+      const m = (e as Error).message
+      kayit.current = undefined; gec('kapali'); void uyar('Kayıt başlamadı', m, m === SES_YOK ? k.ayrinti : undefined)
+    } finally { calisiyor.current = false }
   }
   useEffect(() => { if (istek > son.current || (istek && !son.current)) { son.current = istek; void basla() } }, [istek])
   useEffect(() => {
@@ -73,21 +77,24 @@ export function SesliPanel({ istek, bolge, durum }: { istek: number; bolge: Sesl
       if (kayit.current !== k) return // ekrandan çıkıldı
       kayit.current = undefined
       const neden = gecersiz(rapor)
-      if (neden) { gec('kapali'); return void uyar('Sonuç çıkmadı', neden) }
+      if (neden) { gec('kapali'); return void uyar('Sonuç çıkmadı', neden, `${k.ayrinti} · ${rapor.kelime} kelime · uyum %${Math.round(rapor.uyum * 100)}`) }
       const id = kimlik(), zaman = Date.now(), s = sonucKur(metin, rapor, k.duraklar)
-      await vt.sesli.put({ id, kitap_id: b.current.kitap_id, ad: b.current.ad, zaman, tarih: gunu(zaman), sure: rapor.sure, okuma: rapor.okuma, kelime: rapor.kelime, fark: rapor.fark, silinen: 0, ...s, ...((await b.current.taranmis?.()) && { taranmis: true }) })
+      await vt.sesli.put({ id, kitap_id: b.current.kitap_id, ad: b.current.ad, zaman, tarih: gunu(zaman), ...(b.current.kitap_id === null && { bilgi: `${k.ayrinti} · uyum %${Math.round(rapor.uyum * 100)}` }), sure: rapor.sure, okuma: rapor.okuma, kelime: rapor.kelime, fark: rapor.fark, silinen: 0, ...s, ...((await b.current.taranmis?.()) && { taranmis: true }) })
       bekleyenYaz({ id, veri: ses, sure: rapor.sure })
       gec('kapali'); git('/sesli/' + id)
-    } catch (e) { if (kayit.current === k || !kayit.current) { kayit.current = undefined; gec('kapali'); void uyar('Sonuç çıkmadı', (e as Error).message) } }
+    } catch (e) { if (kayit.current === k || !kayit.current) { kayit.current = undefined; gec('kapali'); void uyar('Sonuç çıkmadı', (e as Error).message, k.ayrinti) } }
   }
 
   const k = kayit.current
   return <>
     <PaketYaprak acik={hal === 'paket'} kapat={() => gec('kapali')} tamam={() => { gec('kapali'); soyle('Ses paketi hazır, mikrofona dokunup başlayabilirsin') }} />
     {(hal === 'kayit' || hal === 'aciliyor' || hal === 'olcuyor') && <section className="sesli-panel yesil" aria-label="Sesli okuma">
-      {hal === 'olcuyor' ? <div className="sesli-olcum" role="status"><p><b>Okuman ölçülüyor</b></p><Cubuk oran={Math.max(0.04, oran)} /></div> : <>
+      {hal === 'aciliyor' || k?.kuruluyor ? <div className="sesli-olcum" role="status">
+        <p><i className="donen" /></p><p><b>{hal === 'aciliyor' ? 'Mikrofon açılıyor' : 'Mikrofon yeniden açılıyor'}</b></p><p className="soluk">{hal === 'aciliyor' ? 'Süre işlemeye başlayınca oku' : 'Süre yeniden işleyince kaldığın yerden oku'}</p>
+        {hal === 'aciliyor' && <button className="baglanti" onClick={() => { kayit.current?.iptal(); kayit.current = undefined; gec('kapali') }}>Vazgeç</button>}
+      </div> : hal === 'olcuyor' ? <div className="sesli-olcum" role="status"><p><b>Okuman ölçülüyor</b></p><Cubuk oran={Math.max(0.04, oran)} /></div> : <>
         <div className="sira"><i className="kayit-nokta" data-acik={hal === 'kayit' && !k?.duruyor ? '' : undefined} /><b className="serif sesli-saat" role="timer">{saatYaz(Math.floor(k?.sn ?? 0))}</b>
-          <div className="dalga" aria-hidden>{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ transform: `scaleY(${0.09 + 0.91 * (k && !k.duruyor ? (k.seviye[k.seviye.length - 28 + i] ?? 0) : 0)})` }} />)}</div></div>
+          {k?.yol === 'dosya' ? <span className="esnek soluk">Ses kaydediliyor</span> : <div className="dalga" aria-hidden>{Array.from({ length: 28 }, (_, i) => <i key={i} style={{ transform: `scaleY(${0.09 + 0.91 * (k && !k.duruyor ? (k.seviye[k.seviye.length - 28 + i] ?? 0) : 0)})` }} />)}</div>}</div>
         <div className="ikili">
           <button className="dugme saydam" disabled={hal !== 'kayit'} onClick={() => { if (k?.duruyor) k.surdur().catch((e) => uyar('Kayıt sürdürülemedi', (e as Error).message)); else k?.duraklat() }}>{k?.duruyor && hal === 'kayit' ? <><Play size={19} /> Sürdür</> : <><Pause size={19} /> Duraklat</>}</button>
           <button className="dugme acik" disabled={hal !== 'kayit'} onClick={bitir}><Square size={17} /> Bitir</button>

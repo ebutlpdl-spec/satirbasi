@@ -5,6 +5,7 @@ import type { Kitap } from './core/turler'
 import { useFoto } from './veri/foto'
 import { bugunSn, type Uye } from './veri/oda'
 import { hareketAz } from './gecis'
+import { perdeAc } from './tema'
 import { geri } from './yol'
 
 export function Logo({ boy, zemin = true }: { boy: number | string; zemin?: boolean }) {
@@ -105,6 +106,7 @@ export const Bos = ({ simge, baslik, children }: { simge: ReactNode; baslik: str
 export function Yaprak({ acik, kapat, ad, baslik, children }: { acik: boolean; kapat: () => void; ad: string; baslik?: ReactNode; children: ReactNode }) {
   const d = useRef<HTMLDialogElement>(null), tut = useRef<{ y: number; t: number } | null>(null)
   const [dolu, setDolu] = useState(acik) // kapanırken içerik hemen kaybolmasın
+  useEffect(() => (acik ? perdeAc() : undefined), [acik])
   useEffect(() => {
     const e = d.current!
     if (acik) { setDolu(true); if (!e.open) e.showModal(); return }
@@ -140,14 +142,14 @@ export function Yaprak({ acik, kapat, ad, baslik, children }: { acik: boolean; k
 }
 
 // ---- onay penceresi ve kısa bildirim ----
-interface Soru { baslik: string; metin?: string; evet: string; hayir?: string; tehlikeli?: boolean }
+interface Soru { baslik: string; metin?: string; ayrinti?: string; evet: string; hayir?: string; tehlikeli?: boolean }
 const Pencere = createContext<{ sor: (s: Soru) => Promise<boolean>; soyle: (m: string) => void }>(null!)
 export const usePencere = () => useContext(Pencere)
 export function PencereSaglayici({ children }: { children: ReactNode }) {
   const [soru, setSoru] = useState<(Soru & { cevap: (b: boolean) => void }) | null>(null)
   const [mesaj, setMesaj] = useState<{ m: string; n: number; gidiyor?: boolean } | null>(null)
   const d = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (soru) d.current?.showModal() }, [soru])
+  useEffect(() => { if (soru) { d.current?.showModal(); return perdeAc() } }, [soru])
   useEffect(() => {
     if (!mesaj) return
     const t = setTimeout(() => setMesaj(mesaj.gidiyor ? null : { ...mesaj, gidiyor: true }), mesaj.gidiyor ? 200 : 3000)
@@ -173,6 +175,7 @@ export function PencereSaglayici({ children }: { children: ReactNode }) {
         {soru && <>
           <h2>{soru.baslik}</h2>
           {soru.metin && <p>{soru.metin}</p>}
+          {soru.ayrinti && <p className="soluk ayrinti">Ayrıntı: {soru.ayrinti}</p>}
           <button className={'dugme' + (soru.tehlikeli ? ' tehlike' : '')} onClick={() => bitir(true)}>{soru.evet}</button>
           {soru.hayir !== '' && <button className="dugme ince" onClick={() => bitir(false)}>{soru.hayir ?? 'Vazgeç'}</button>}
         </>}

@@ -30,12 +30,12 @@ const akis = new Akis(async (girdi, T) => {
 }, () => { if (bitiyor) gonder({ tur: 'ilerleme', oran: akis.islenen / Math.max(1, akis.sure) }) })
 const kayit = new Sikistir()
 let bitiyor = false
-let indir: Ornekle | undefined
+let indir: Ornekle | undefined, hiz = 0 // mikrofon yeniden açılınca örnek hızı değişebilir (kulaklık)
 
 self.onmessage = async (o: MessageEvent<IsciyeGiden>) => {
   try {
     if (o.data.tur === 'ses') {
-      indir ??= new Ornekle(o.data.hz)
+      if (!indir || hiz !== o.data.hz) { hiz = o.data.hz; indir = new Ornekle(hiz) }
       const x = indir.ver(o.data.x)
       kayit.ekle(x)
       akis.ekle(x)

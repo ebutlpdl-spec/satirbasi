@@ -19,6 +19,8 @@ export interface Sesli {
   metin: string; isaret: Isaret[]
   /** kullanıcının "burada takılmadım" dediği işaret sayısı */
   silinen: number
+  /** deneme okumasında: sesin nasıl alındığı */
+  bilgi?: string
   /** taranmış sayfa: metnin kendisinde okuma hatası olabilir */
   taranmis?: boolean
   /** kelimenin kayıttaki yeri (sn); dinlemek için */

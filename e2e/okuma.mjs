@@ -5,6 +5,7 @@ import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import assert from 'node:assert/strict'
 import { strToU8, zipSync } from 'fflate'
+import { bozMikrofon } from './boz.mjs'
 const { chromium, devices } = createRequire(import.meta.url)('playwright')
 const CIKTI = process.env.CIKTI ?? 'test-results', SES = process.env.SES, B = SES ? JSON.parse(readFileSync(SES + '.json', 'utf8')) : null
 mkdirSync(CIKTI, { recursive: true })
@@ -22,8 +23,8 @@ const epub = (bolumler) => Buffer.from(zipSync({
 const UZUN = Array.from({ length: 14 }, (_, i) => `${i + 1}. Rüzgâr ağaçların arasından geçerken yapraklar usulca kıpırdıyor, çocuk elindeki kitabın sayfasını çeviriyordu. Akşam olmadan bitirmek istiyordu.`)
 const t = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream', ...(SES ? [`--use-file-for-fake-audio-capture=${SES}.wav%noloop`] : [])] })
 const { defaultBrowserType: _, ...ip } = devices['iPhone 13']
-const b = await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', reducedMotion: 'reduce' }), s = await b.newPage(), hata = [], A = `http://localhost:${KAPI}/satirbasi/`
-s.setDefaultTimeout(8000); s.on('pageerror', (e) => hata.push(e.message)); s.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET|ERR_FAILED/.test(m.text()) && hata.push(m.text()))
+const b = await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', reducedMotion: 'reduce' }), s = await b.newPage(), hata = [], BOZ = process.env.BOZ, A = `http://localhost:${KAPI}/satirbasi/`
+await s.addInitScript(bozMikrofon, BOZ); s.setDefaultTimeout(8000); s.on('pageerror', (e) => hata.push(e.message)); s.on('console', (m) => m.type() === 'error' && !/ERR_INTERNET|ERR_FAILED/.test(m.text()) && hata.push(m.text()))
 const dokun = async (ad) => { await s.waitForTimeout(80); const p = s.locator('dialog[open]'), v = await p.count(); await (v ? p : s).getByRole('button', { name: ad, exact: typeof ad === 'string' }).first().click() }
 const gor = (m, ek) => s.getByText(m).first().waitFor(ek)
 const cek = (ad) => s.screenshot({ path: `${CIKTI}/${ad}.png` })
@@ -53,7 +54,7 @@ try {
     await s.goto('about:blank'); await s.goto(adres); await dokun('Uygulamada oku'); await s.waitForFunction(() => document.querySelector('.okur-metin h2')?.textContent === 'İkinci Bölüm')
   })
   await adim('internetsiz: sesli okuma', async () => {
-    await dokun('Sesli oku'); await gor('Bitir'); await s.waitForTimeout(B ? 6000 : 3000); await cek('okuma-sesli')
+    await dokun('Sesli oku'); await gor('Bitir', { timeout: 25000 }); await s.waitForTimeout(B ? 6000 : 3000); await cek('okuma-sesli')
     if (B) for (let i = 0; i < 4; i++) { await s.waitForTimeout(((B.sure - 7) * 1000) / 4); await s.locator('.okur-kay').evaluate((e) => e.scrollBy(0, e.clientHeight * 0.5)) }
     if (B) await s.locator('.okur-kay').evaluate((e) => { e.scrollTop = e.scrollHeight })
     await dokun('Bitir')

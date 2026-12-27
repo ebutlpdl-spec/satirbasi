@@ -26,6 +26,7 @@
 - Çalışan sayaç cihaza özeldir, eşitlenmez; kaydedilen okuma eşitlenir.
 - Ses ölçümü: konuşma modeli kitabın metniyle hizalanır, durma, uzatma ve tekrarlar ayrıca sesin kendisinden aranır (`src/ses`). Ayrı tutulan 600 kayıtta, içine konan 1003 takılmanın %89'u bulundu; temiz kısa kayıtta dakikada 0,5, uzun ya da gürültülü kayıtta 1,4-2,4 fazladan işaret çıktı. Hece tekrarı en zoru (%76).
 - Ses kaydı kendi biçimimizde saklanır (dakikası 0,5 MB); kullanıcı istemezse sonuç ekranından çıkınca silinir. Sesli okuma sonuçları ve kitap dosyaları sunucuya gitmez.
+- iPhone'da ses motoru "çalışıyor" deyip hiç ses vermeyebiliyor (27 Aralık'ta gerçek cihazda görüldü). Motor artık mikrofondan sonra kurulur; ses gelmezse sırayla uyandırma, yeni motor, yeni mikrofon ve telefonun kendi kaydedicisi denenir (`src/ses/kayit.ts`). Ses gelmeden kayıt başlamaz. Taklidi: `node e2e/mikrofon.mjs`.
 - Uygulamada okurken 5 dakika dokunulmazsa süre durur; mikrofon açıkken durmaz.
 - `main` dalına gönderilen her değişiklik yayına çıkar; büyük işler `gelistirme` dalında yapılır.
 - Tarayıcı testleri aynı anda değil sırayla çalıştırılır (ikisi de derleme yapar).
