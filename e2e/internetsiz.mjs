@@ -33,4 +33,7 @@ try {
     await s.screenshot({ path: `${CIKTI}/dar-${String(++i).padStart(2, '0')}.png` })
   }
   assert.deepEqual(hata, []); console.log('✓ dar ekranda taşma yok')
+  await s.goto(A + '#/ayarlar'); await s.waitForTimeout(400)
+  await s.evaluate(() => { document.querySelector('.sayfa').scrollTop = 200 }); await s.waitForTimeout(300)
+  assert.equal(await s.evaluate(() => document.querySelector('.baslik').getBoundingClientRect().top), 0, 'başlık tepeye yapışmalı'); console.log('✓ kaydırınca başlık ekranın tepesinde')
 } catch (e) { console.error(e.message.slice(0, 600)); process.exitCode = 1 } finally { await t.close(); try { process.kill(-web.pid) } catch { /* zaten kapandı */ } }
