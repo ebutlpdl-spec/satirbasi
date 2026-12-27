@@ -23,8 +23,12 @@ export class Akis {
   private o: SesOzeti[] = []
   private is: Promise<void> = Promise.resolve()
   private model: Model
-  constructor(model: Model) {
+  /** modelden geçen kısmın sonu (sn); bekleme çubuğu için */
+  islenen = 0
+  private islendi: () => void
+  constructor(model: Model, islendi = () => {}) {
     this.model = model
+    this.islendi = islendi
   }
   get sure() {
     return (this.bas + this.boy) / HZ
@@ -73,7 +77,7 @@ export class Akis {
       this.boy -= at
       this.bas += at
     }
-    this.is = this.is.then(() => this.isle(ses, on, kare))
+    this.is = this.is.then(() => this.isle(ses, on, kare)).then(() => { this.islenen = yeni / HZ; this.islendi() })
   }
   private async isle(ses: Float32Array, on: number, kare: number) {
     if (ses.length < 3200) return

@@ -14,6 +14,7 @@ const b64 = (b: ArrayBuffer) => {
 export async function yedekAl() {
   const veri: Record<string, unknown[]> = {}
   for (const t of TABLOLAR) if (t !== 'durum') veri[t] = await vt.table(t).filter((x) => !x.silindi).toArray()
+  veri.sesli = await vt.sesli.toArray() // ses kayıtları ve kitap dosyaları büyük olduğu için girmez
   const kimlikler = [...(veri.kitaplar as any[]), ...(veri.alintilar as any[])].map((x) => x.foto).filter(Boolean)
   const fotolar = []
   for (const id of kimlikler) {
@@ -40,6 +41,7 @@ export async function yedekYukle(metin: string) {
         n++
       }
     }
+    for (const s of y.veri.sesli ?? []) if (typeof s?.id === 'string' && Array.isArray(s.isaret) && typeof s.metin === 'string' && !(await vt.sesli.get(s.id))) { await vt.sesli.put(s); n++ }
     for (const f of y.fotolar ?? []) {
       const eski = await vt.fotolar.get(f.id)
       if (eski && !eski.silinecek) continue

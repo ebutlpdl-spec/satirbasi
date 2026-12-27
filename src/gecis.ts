@@ -13,7 +13,7 @@ export function ekranTuru(yol: string): Tur {
   const y = yol.split('?')[0]
   if (SEKME_YOLLARI.includes(y)) return 'sekme'
   if (/^\/(oku|nefes\/(?!ozel-ayar)[^/]+|kitap\/[^/]+\/oku)$/.test(y)) return 'tam'
-  if (/^\/(kitap-ekle|dosyadan|alinti-ekle|pazar\/|ayarlar\/oda|oda\/(katil|davet)|(kitap|alinti)\/[^/]+\/(duzenle|elle|kart))/.test(y)) return 'alt'
+  if (/^\/(kitap-ekle|dosyadan|alinti-ekle|pazar\/|ayarlar\/oda|oda\/(katil|davet)|sesli\/deneme|(kitap|alinti)\/[^/]+\/(duzenle|elle|kart))/.test(y)) return 'alt'
   return 'sayfa'
 }
 export function gecisSec(d: YolDegisimi): { tur: Tur; yon: 1 | -1 } {

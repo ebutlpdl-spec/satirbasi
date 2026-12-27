@@ -17,10 +17,15 @@ export interface Sesli {
   id: string; kitap_id: string | null; ad: string; zaman: number; tarih: string
   sure: number; okuma: number; kelime: number; fark: number
   metin: string; isaret: Isaret[]
+  /** kullanıcının "burada takılmadım" dediği işaret sayısı */
+  silinen: number
+  /** taranmış sayfa: metnin kendisinde okuma hatası olabilir */
+  taranmis?: boolean
   /** kelimenin kayıttaki yeri (sn); dinlemek için */
   anlar: (number | null)[]
 }
-export interface SesKaydi { id: string; mime: string; veri: ArrayBuffer; sure: number }
+/** veri: sıkıştırılmış ses (ses/adpcm.ts) */
+export interface SesKaydi { id: string; veri: ArrayBuffer; sure: number }
 /** Sunucuyla eşitlenenler. */
 export const TABLOLAR = ['kitaplar', 'okumalar', 'alintilar', 'nefesler', 'haftalar', 'ayarlar', 'durum'] as const
 export type TabloAdi = (typeof TABLOLAR)[number]

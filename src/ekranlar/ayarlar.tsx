@@ -1,8 +1,8 @@
-import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Mic, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Alan, Anahtar, Baslik, Secim, usePencere } from '../ortak'
-import { ayarKaydet, metaAl, useAyar } from '../veri/db'
+import { ayarKaydet, metaAl, useAyar, vt } from '../veri/db'
 import { gonderilmemis, senkronla, useSenkron, yereliSil } from '../veri/senkron'
 import { hataYaz, sb, useOturum } from '../veri/supabase'
 import { dosyaVer, yedekAl, yedekYukle } from '../veri/yedek'
@@ -10,6 +10,8 @@ import { temaAl, temaUygula } from '../tema'
 import { uygulamayiYukle, useYuklenebilir } from '../yukle'
 import { git } from '../yol'
 import { YeniSifre } from './giris'
+import { PaketYaprak, sesliYaz, useSesliAcik } from './seslipanel'
+import { paketSil, paketVar, PAKET_MB } from '../ses/paket'
 
 export function Ayarlar() {
   const ayar = useAyar(), oturum = useOturum()
@@ -21,9 +23,9 @@ export function Ayarlar() {
   const cik = async () => {
     setMesgul(true)
     await senkronla()
-    const n = await gonderilmemis()
+    const n = await gonderilmemis(), cihazda = (await vt.dosyalar.filter((d) => d.tur !== 'hazir').count()) + (await vt.sesli.count())
     setMesgul(false)
-    if (!(await sor({ baslik: 'Çıkış yapılsın mı?', metin: n ? `${n} kayıt henüz sunucuya gitmedi. Şimdi çıkarsan bunlar silinir. İnternete bağlanıp tekrar deneyebilirsin.` : 'Kayıtların hesabında duruyor. Giriş yapınca geri gelir.', evet: n ? 'Yine de çık' : 'Çıkış yap', tehlikeli: n > 0 }))) return
+    if (!(await sor({ baslik: 'Çıkış yapılsın mı?', metin: n ? `${n} kayıt henüz sunucuya gitmedi. Şimdi çıkarsan bunlar silinir. İnternete bağlanıp tekrar deneyebilirsin.` : 'Kayıtların hesabında duruyor. Giriş yapınca geri gelir.' + (cihazda ? ' Kitap dosyaların ve sesli okuma sonuçların sadece bu cihazda duruyor, çıkınca silinir.' : ''), evet: n ? 'Yine de çık' : 'Çıkış yap', tehlikeli: n > 0 }))) return
     await sb!.auth.signOut({ scope: 'local' }); await yereliSil(); git('/', true)
   }
   const hesapSil = async () => {
@@ -55,6 +57,7 @@ export function Ayarlar() {
       </div>
       <h3>Görünüm</h3>
       <Secim ad="Görünüm" deger={tema} secenekler={[['acik', 'Açık'], ['koyu', 'Koyu'], ['sistem', 'Otomatik']]} sec={(t) => { setTema(t); temaUygula(t) }} />
+      <SesliAyar />
       {sb && <>
         <h3>Hesap ve oda</h3>
         {oturum ? <div className="kart liste">
@@ -82,6 +85,25 @@ export function Ayarlar() {
       <p className="soluk orta" style={{ marginTop: 18 }}>Satırbaşı {__SURUM__}</p>
     </main>
   )
+}
+function SesliAyar() {
+  const acik = useSesliAcik(), { sor, soyle } = usePencere()
+  const [paket, setPaket] = useState<boolean>(), [indir, setIndir] = useState(false)
+  useEffect(() => { void paketVar().then(setPaket, () => setPaket(false)) }, [acik, indir])
+  return <>
+    <h3>Sesli okuma</h3>
+    <div className="kart liste">
+      <div className="satir"><Mic size={20} /><span className="esnek">Sesli okuma<br /><span className="soluk">Uygulamadaki kitabı sesli okurken takıldığın yerleri bulur. Sonuçları sadece sen görürsün.</span></span><Anahtar ad="Sesli okuma" acik={acik} degis={sesliYaz} /></div>
+      {acik && <>
+        <button className="satir" onClick={() => git('/sesli/deneme')}><BookOpen size={20} /><span className="esnek">Deneme okuması<br /><span className="soluk">Sesini ne kadar doğru ölçtüğünü gör</span></span><ChevronRight size={18} /></button>
+        <button className="satir" disabled={paket === undefined} onClick={async () => {
+          if (!paket) return setIndir(true)
+          if (await sor({ baslik: 'Ses paketi kaldırılsın mı?', metin: `${PAKET_MB} MB yer açılır. Sesli okumak istersen yeniden iner.`, evet: 'Kaldır' })) { await paketSil(); setPaket(false); soyle('Ses paketi kaldırıldı') }
+        }}><Download size={20} /><span className="esnek">Ses paketi<br /><span className="soluk">{paket ? `İndirildi, ${PAKET_MB} MB` : `Bir kez ${PAKET_MB} MB iner`}</span></span><span className="soluk">{paket ? 'Kaldır' : 'İndir'}</span></button>
+      </>}
+    </div>
+    <PaketYaprak acik={indir} kapat={() => setIndir(false)} tamam={() => { setIndir(false); soyle('Ses paketi indirildi') }} />
+  </>
 }
 function SenkronSatiri({ eposta }: { eposta: string }) {
   const durum = useSenkron(), son = useLiveQuery(() => metaAl<number>('son_senkron')), { soyle } = usePencere()

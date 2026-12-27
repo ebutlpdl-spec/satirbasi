@@ -8,6 +8,7 @@ import { degisiklikDinle, metaAl, metaYaz, TABLOLAR, vt } from './db'
 import { oturumAl, sb } from './supabase'
 import { ilkGunuYaz } from './islemler'
 import { sayacYaz } from '../core/sayac'
+import { okumaUnut } from '../okuyucu/sure'
 
 export type SenkronDurumu = 'bekliyor' | 'calisiyor' | 'tamam' | 'hata'
 let durum: SenkronDurumu = 'bekliyor'
@@ -113,7 +114,7 @@ export function senkronKur() {
 
 export async function yereliSil() {
   await vt.transaction('rw', vt.tables, async () => { for (const t of vt.tables) await t.clear() })
-  sayacYaz(null)
+  sayacYaz(null); okumaUnut()
 }
 export const gonderilmemis = async () => {
   let n = await vt.fotolar.where('yuklendi').equals(0).count()

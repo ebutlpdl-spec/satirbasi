@@ -3,6 +3,7 @@ import { gunu } from '../core/tarih'
 import type { Kitap, Okuma } from '../core/turler'
 import { ayarAl, kaydet, kimlik, metaAl, metaYaz, sil, vt } from './db'
 import { fotoSil } from './foto'
+import { dosyaSil } from '../okuyucu/dosya'
 
 export async function okumaKaydet(k: Kitap, v: { sure: number; sayfaBit: number; sayfaBas: number; olculdu: boolean; zaman?: number }) {
   const zaman = v.zaman ?? Date.now()
@@ -21,6 +22,7 @@ export async function okumaSil(o: Okuma) {
 export async function kitapSil(k: Kitap) {
   for (const a of await vt.alintilar.where('kitap_id').equals(k.id).toArray()) { await fotoSil(a.foto); await sil(vt.alintilar, a.id) }
   await fotoSil(k.foto)
+  await dosyaSil(k.id)
   // Okuma süreleri kalır: istatistik ve seri bozulmaz.
   await sil(vt.kitaplar, k.id)
 }

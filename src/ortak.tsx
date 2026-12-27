@@ -30,8 +30,9 @@ export function Logo({ boy, zemin = true }: { boy: number | string; zemin?: bool
 }
 
 export const KAPAK_RENKLERI = ['#8A3B2C', '#2F6F8F', '#8F6420', '#1E6153', '#5B4A86', '#A0446A', '#3D4756']
-export function Kapak({ k, en }: { k: Pick<Kitap, 'ad' | 'yazar' | 'renk' | 'foto'>; en: number }) {
-  const foto = useFoto(k.foto)
+/** resim: henüz kaydedilmemiş kapağın adresi */
+export function Kapak({ k, en, resim }: { k: Pick<Kitap, 'ad' | 'yazar' | 'renk' | 'foto'>; en: number; resim?: string | null }) {
+  const foto = useFoto(k.foto) ?? resim
   return (
     <div className="kapak" style={{ width: en, height: en * 1.5, background: `linear-gradient(150deg, ${k.renk}, color-mix(in srgb, ${k.renk} 62%, #000))`, fontSize: en * 0.145 }}>
       {foto ? <img src={foto} alt="" /> : <><b style={{ WebkitLineClamp: en < 70 ? 3 : 5 }}>{k.ad}</b>{en >= 70 && <span>{k.yazar}</span>}</>}
@@ -92,7 +93,7 @@ export function Alan({ ad, children, ipucu }: { ad: string; children: ReactNode;
   return <label className="alan"><span>{ad}</span>{children}{ipucu && <small className="soluk">{ipucu}</small>}</label>
 }
 /** Sadece rakam alan kutu; boşken null. */
-export function SayiKutu({ deger, yaz, enCok = 99999, ...o }: { deger: number | null; yaz: (n: number | null) => void; enCok?: number; placeholder?: string; autoFocus?: boolean; className?: string; 'aria-label'?: string }) {
+export function SayiKutu({ deger, yaz, enCok = 99999, ...o }: { deger: number | null; yaz: (n: number | null) => void; enCok?: number; placeholder?: string; autoFocus?: boolean; disabled?: boolean; className?: string; 'aria-label'?: string }) {
   return <input {...o} inputMode="numeric" pattern="[0-9]*" value={deger ?? ''} onChange={(e) => { const t = e.target.value.replace(/\D/g, ''); yaz(t ? Math.min(enCok, Number(t)) : null) }} />
 }
 export const Bos = ({ simge, baslik, children }: { simge: ReactNode; baslik: string; children?: ReactNode }) => (
@@ -173,7 +174,7 @@ export function PencereSaglayici({ children }: { children: ReactNode }) {
           <h2>{soru.baslik}</h2>
           {soru.metin && <p>{soru.metin}</p>}
           <button className={'dugme' + (soru.tehlikeli ? ' tehlike' : '')} onClick={() => bitir(true)}>{soru.evet}</button>
-          <button className="dugme ince" onClick={() => bitir(false)}>{soru.hayir ?? 'Vazgeç'}</button>
+          {soru.hayir !== '' && <button className="dugme ince" onClick={() => bitir(false)}>{soru.hayir ?? 'Vazgeç'}</button>}
         </>}
       </dialog>
       <div className="bildirim" role="status">{mesaj && <span key={mesaj.n} className={mesaj.gidiyor ? 'gidiyor' : undefined}>{mesaj.m}</span>}</div>

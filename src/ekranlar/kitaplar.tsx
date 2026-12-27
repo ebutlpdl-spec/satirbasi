@@ -1,10 +1,11 @@
-import { CalendarCheck, Camera, Pencil, Play, Plus, Share, Star, Trash2, Library, Hourglass, Trophy } from 'lucide-react'
+import { BookOpen, CalendarCheck, Camera, Download, FileText, FileUp, Mic, Pencil, Play, Plus, Share, Star, Trash2, Library, Hourglass, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import type { AcilanDosya } from '../okuyucu/dosya'
 import { hiz, kalanGun, sade } from '../core/kurallar'
 import { gunEkle, gunFarki, gunu, sureYaz, yakinGun } from '../core/tarih'
 import type { Durum, Kitap } from '../core/turler'
 import { Alan, Baslik, Bos, Cubuk, Kapak, KAPAK_RENKLERI, SayiKutu, Secim, usePencere } from '../ortak'
-import { kaydet, kimlik, useAlintilar, useAyar, useKitaplar, useOkumalar, vt } from '../veri/db'
+import { kaydet, kimlik, useAlintilar, useAyar, useDosyalar, useKitaplar, useOkumalar, vt } from '../veri/db'
 import { fotoAl, fotoEkle, fotoSil } from '../veri/foto'
 import { kitapSil, okumaKaydet, okumaSil } from '../veri/islemler'
 import { dosyaVer } from '../veri/yedek'
@@ -12,18 +13,20 @@ import { geri, git } from '../yol'
 import { okunanlar, useOkumayaBasla } from './anasayfa'
 import { AlintiKarti } from './alintilar'
 import { bitisKarti } from './bitiskarti'
+import { DosyaSec, KitapEkleYaprak } from './kitapekle'
+import { useSesliAcik } from './seslipanel'
 
 let sonSecim: Durum = 'okunuyor'
 export function Kitaplik() {
   const kitaplar = useKitaplar(), okumalar = useOkumalar()
-  const [durum, setDurum] = useState(sonSecim)
+  const [durum, setDurum] = useState(sonSecim), [ekle, setEkle] = useState(false)
   if (!kitaplar || !okumalar) return <main className="sayfa" />
   const liste = durum === 'okunuyor' ? okunanlar(kitaplar, okumalar)
     : kitaplar.filter((k) => k.durum === durum).sort((a, b) => (durum === 'bitti' ? (b.bitis ?? '').localeCompare(a.bitis ?? '') : 0) || b.eklendi - a.eklendi)
   const bos = { okunuyor: ['Okuduğun kitap yok', 'Sağ üstteki artıyla kitap ekleyebilirsin.'], okunacak: ['Liste boş', 'Okumak istediğin kitapları buraya ekleyebilirsin.'], bitti: ['Henüz biten kitap yok', 'Son sayfayı kaydedince kitap buraya geçer.'] }[durum]
   return (
     <main className="sayfa">
-      <Baslik ad="Kitaplık" sag={<button className="yuvar dolu" aria-label="Kitap ekle" onClick={() => git('/kitap-ekle')}><Plus size={23} /></button>} />
+      <Baslik ad="Kitaplık" sag={<button className="yuvar dolu" aria-label="Kitap ekle" onClick={() => setEkle(true)}><Plus size={23} /></button>} />
       <Secim ad="Durum" deger={durum} secenekler={[['okunuyor', 'Okuyorum'], ['okunacak', 'Okuyacağım'], ['bitti', 'Bitti']]} sec={(d) => { sonSecim = d; setDurum(d) }} />
       <div key={durum} className="icerik-gel">
       {!liste.length && <Bos simge={<Library size={42} strokeWidth={1.5} />} baslik={bos[0]}>{bos[1]}</Bos>}
@@ -38,6 +41,7 @@ export function Kitaplik() {
         </button>
       ))}
       </div>
+      <KitapEkleYaprak acik={ekle} kapat={() => setEkle(false)} />
     </main>
   )
 }
@@ -49,10 +53,14 @@ export function KitapForm({ id }: { id?: string }) {
   if (id && !eski) return <main className="sayfa"><Baslik ad="Kitap bulunamadı" geriYol="/kitaplik" /></main>
   return <Form eski={eski} kitaplar={kitaplar} />
 }
-function Form({ eski, kitaplar }: { eski?: Kitap; kitaplar: Kitap[] }) {
-  const [ad, setAd] = useState(eski?.ad ?? ''), [yazar, setYazar] = useState(eski?.yazar ?? '')
-  const [sayfa, setSayfa] = useState<number | null>(eski?.sayfa ?? null), [suanki, setSuanki] = useState<number | null>(eski?.suanki ?? null)
-  const [durum, setDurum] = useState<Durum>(eski?.durum ?? sonSecim), [foto, setFoto] = useState(eski?.foto ?? null)
+/** dosya: yeni eklenen e-kitap; bilgileri dosyadan dolar. */
+export function Form({ eski, kitaplar, dosya, bitti }: { eski?: Kitap; kitaplar: Kitap[]; dosya?: AcilanDosya; bitti?: () => void }) {
+  const [ad, setAd] = useState(eski?.ad ?? dosya?.ad ?? ''), [yazar, setYazar] = useState(eski?.yazar ?? dosya?.yazar ?? '')
+  const [kapak, setKapak] = useState<string | null>(null)
+  useEffect(() => { if (!dosya?.kapak) return; const u = URL.createObjectURL(dosya.kapak); setKapak(u); return () => URL.revokeObjectURL(u) }, [dosya])
+  const tur = dosya?.tur ?? eski?.dosya
+  const [sayfa, setSayfa] = useState<number | null>(eski?.sayfa ?? dosya?.sayfa ?? null), [suanki, setSuanki] = useState<number | null>(eski?.suanki ?? null)
+  const [durum, setDurum] = useState<Durum>(eski?.durum ?? (dosya ? 'okunuyor' : sonSecim)), [foto, setFoto] = useState(eski?.foto ?? null)
   const [renk, setRenk] = useState(eski?.renk ?? KAPAK_RENKLERI[kitaplar.length % KAPAK_RENKLERI.length])
   const [hata, setHata] = useState(''), [mesgul, setMesgul] = useState(false)
   const { sor, soyle } = usePencere()
@@ -67,8 +75,15 @@ function Form({ eski, kitaplar }: { eski?: Kitap; kitaplar: Kitap[] }) {
     if (!eski && kitaplar.some((k) => sade(k.ad) === sade(ad.trim()) && sade(k.yazar) === sade(yazar.trim())) && !(await sor({ baslik: 'Bu kitap zaten var', metin: 'Yine de ekleyeyim mi?', evet: 'Ekle' }))) return
     setMesgul(true)
     const yeniId = eski?.id ?? kimlik()
+    let kapakFoto = foto
+    if (dosya) {
+      try { await (await import('../okuyucu/dosya')).dosyaBagla(yeniId, dosya) } catch (x) { setMesgul(false); return setHata((x as Error).name === 'QuotaExceededError' ? 'Cihazda yer kalmamış.' : 'Kitap kaydedilemedi. Uygulamayı kapatıp yeniden dene.') }
+      if (kapak && !foto && dosya.kapak) kapakFoto = await fotoEkle(dosya.kapak, 700).catch(() => null)
+      bitti?.()
+    }
     await kaydet(vt.kitaplar, yeniId, {
-      ad: ad.trim(), yazar: yazar.trim(), sayfa, renk, foto, durum,
+      ...(dosya && { dosya: dosya.tur }),
+      ad: ad.trim(), yazar: yazar.trim(), sayfa, renk, foto: kapakFoto, durum,
       suanki: durum === 'bitti' ? sayfa : durum === 'okunacak' ? 0 : (suanki ?? 0),
       bitis: durum === 'bitti' ? (eski?.bitis ?? gunu()) : null,
       eklendi: eski?.eklendi ?? Date.now(), puan: eski?.puan ?? 0, favori: eski?.favori ?? null,
@@ -80,9 +95,9 @@ function Form({ eski, kitaplar }: { eski?: Kitap; kitaplar: Kitap[] }) {
   return (
     <main className="sayfa">
       <Baslik ad={eski ? 'Kitabı düzenle' : 'Kitap ekle'} kapat geriYol="/kitaplik" />
-      <div style={{ display: 'flex', justifyContent: 'center' }}><Kapak k={{ ad: ad || 'Kitabın adı', yazar, renk, foto }} en={92} /></div>
+      <div style={{ display: 'flex', justifyContent: 'center' }}><Kapak k={{ ad: ad || 'Kitabın adı', yazar, renk, foto }} en={92} resim={kapak} /></div>
       <div className="renkler" role="group" aria-label="Kapak">
-        {KAPAK_RENKLERI.map((r, i) => <button key={r} type="button" aria-label={`Kapak rengi ${i + 1}`} aria-pressed={!foto && r === renk} onClick={() => { setRenk(r); setFoto(null) }}><i style={{ background: r }} /></button>)}
+        {KAPAK_RENKLERI.map((r, i) => <button key={r} type="button" aria-label={`Kapak rengi ${i + 1}`} aria-pressed={!foto && !kapak && r === renk} onClick={() => { setRenk(r); setFoto(null); setKapak(null) }}><i style={{ background: r }} /></button>)}
         <span className="yuvar foto-dugme" style={{ width: 44, height: 44 }}><Camera size={19} /><FotoSec ad="Kapak fotoğrafı" enUzun={700} secildi={setFoto} /></span>
       </div>
       <form onSubmit={gonder} noValidate>
@@ -90,16 +105,17 @@ function Form({ eski, kitaplar }: { eski?: Kitap; kitaplar: Kitap[] }) {
         <Alan ad="Yazar"><input value={yazar} maxLength={120} list="yazarlar" onChange={(e) => setYazar(e.target.value)} /></Alan>
         <datalist id="yazarlar">{yazarlar.map((y) => <option key={y} value={y} />)}</datalist>
         <div className="ikili">
-          <Alan ad="Sayfa sayısı"><SayiKutu deger={sayfa} yaz={setSayfa} /></Alan>
+          <Alan ad="Sayfa sayısı"><SayiKutu deger={sayfa} yaz={setSayfa} disabled={tur === 'pdf'} /></Alan>
           <Alan ad="Durum"><select value={durum} onChange={(e) => setDurum(e.target.value as Durum)}><option value="okunuyor">Okuyorum</option><option value="okunacak">Okuyacağım</option><option value="bitti">Bitti</option></select></Alan>
         </div>
+        {tur === 'epub' && <p className="soluk" style={{ margin: '-4px 0 14px' }}>E-kitapta sayfa yoktur. Sayı, yazının uzunluğundan hesaplandı. Basılı kitabın sayfa sayısını biliyorsan onu yazabilirsin.</p>}
         {durum === 'okunuyor' && <Alan ad="Kaldığın sayfa" ipucu="Yeni başlıyorsan boş bırak."><SayiKutu deger={suanki} yaz={setSuanki} placeholder="0" /></Alan>}
         {hata && <p className="hata" role="alert">{hata}</p>}
         <button className="dugme" disabled={mesgul}>Kaydet</button>
       </form>
       {eski && <button className="baglanti kirmizi sira" style={{ margin: '14px auto 0', gap: 7 }} onClick={async () => {
-        if (!(await sor({ baslik: 'Kitap silinsin mi?', metin: 'Bu kitabın alıntıları da silinir. Okuma sürelerin istatistikte kalır.', evet: 'Sil', tehlikeli: true }))) return
-        await kitapSil(eski); soyle('Kitap silindi'); git('/kitaplik', true)
+        if (!(await sor({ baslik: 'Kitap silinsin mi?', metin: `Bu kitabın ${eski.dosya ? 'dosyası ve ' : ''}alıntıları da silinir. Okuma sürelerin istatistikte kalır.`, evet: 'Sil', tehlikeli: true }))) return
+        git('/kitaplik', true); await kitapSil(eski); soyle('Kitap silindi')
       }}><Trash2 size={18} /> Kitabı sil</button>}
     </main>
   )
@@ -115,10 +131,11 @@ export function FotoSec({ secildi, ad, enUzun }: { secildi: (id: string) => void
 
 export function KitapSayfa({ id }: { id: string }) {
   const kitaplar = useKitaplar(), okumalar = useOkumalar(), alintilar = useAlintilar(), ayar = useAyar(), basla = useOkumayaBasla()
+  const dosyalar = useDosyalar(), sesli = useSesliAcik()
   const [hepsi, setHepsi] = useState(false)
   const { sor, soyle } = usePencere()
-  if (!kitaplar || !okumalar || !alintilar || !ayar) return <main className="sayfa" />
-  const k = kitaplar.find((x) => x.id === id)
+  if (!kitaplar || !okumalar || !alintilar || !ayar || !dosyalar) return <main className="sayfa" />
+  const k = kitaplar.find((x) => x.id === id), dosya = dosyalar.find((x) => x.id === id), okunur = !!dosya || !!k?.hazir
   if (!k) return <main className="sayfa"><Baslik ad="Kitap bulunamadı" geriYol="/kitaplik" /></main>
   const ok = okumalar.filter((o) => o.kitap_id === id).sort((a, b) => b.zaman - a.zaman), al = alintilar.filter((a) => a.kitap_id === id).sort((a, b) => b.eklendi - a.eklendi)
   const h = hiz(ok), kalan = k.sayfa - k.suanki, g = kalanGun(kalan, h, ayar.hedef_dk)
@@ -137,8 +154,11 @@ export function KitapSayfa({ id }: { id: string }) {
       </div>
       {k.durum === 'bitti' ? <button className="dugme" onClick={() => git(`/kitap/${id}/kart`)}><Trophy size={19} /> Kitap sonu kartı</button> : <>
         <div className="kart krem sira">{g ? <><CalendarCheck size={22} style={{ flex: 'none' }} /><span>Günde {ayar.hedef_dk} dakikayla yaklaşık <b>{g} günde</b> biter</span></> : <><Hourglass size={20} style={{ flex: 'none' }} /><span className="soluk">Bitiş tahmini, 5 dakika okuyunca hesaplanır.</span></>}</div>
-        <button className="dugme" onClick={() => basla(k)}><Play size={19} /> Okumaya başla</button>
       </>}
+      {okunur && <button className={k.durum === 'bitti' ? 'dugme ince' : 'dugme'} onClick={() => git(`/kitap/${id}/oku`)}><BookOpen size={19} /> {k.durum === 'bitti' ? 'Yeniden aç' : 'Uygulamada oku'}</button>}
+      {okunur && sesli && <button className="dugme ince" onClick={() => git(`/kitap/${id}/oku?sesli=1`)}><Mic size={19} /> Sesli oku</button>}
+      {k.durum !== 'bitti' && (okunur ? <button className="baglanti" style={{ width: '100%', marginTop: 4 }} onClick={() => basla(k)}>Basılı kitaptan okuyorum, sayacı başlat</button>
+        : <button className="dugme" onClick={() => basla(k)}><Play size={19} /> Okumaya başla</button>)}
       <div className="sira ara" style={{ marginTop: 4 }}>
         <button className="baglanti" onClick={() => git(`/kitap/${id}/elle`)}>Elle süre ekle</button>
         {k.durum !== 'bitti' && <button className="baglanti" onClick={async () => {
@@ -146,6 +166,14 @@ export function KitapSayfa({ id }: { id: string }) {
           await kaydet(vt.kitaplar, id, { durum: 'bitti', bitis: gunu(), suanki: k.sayfa }); git(`/kitap/${id}/kart`)
         }}>Bitti olarak işaretle</button>}
       </div>
+      <h3>Kitap dosyası</h3>
+      <div className="kart liste">{dosya ? <div className="satir"><FileText size={20} /><span className="esnek"><span className="tek-satir" style={{ display: 'block' }}>{k.hazir ? 'Hazır kitap' : dosya.ad}</span><span className="soluk">{k.hazir ? 'İnternetsiz de okunur' : 'Sadece bu cihazda durur'}</span></span>
+        {!k.hazir && <button className="baglanti" style={{ marginRight: -10 }} onClick={async () => {
+          if (!(await sor({ baslik: 'Dosya kaldırılsın mı?', metin: 'Kitap, sürelerin ve alıntıların kalır. Sadece bu cihazdaki dosya silinir.', evet: 'Kaldır', tehlikeli: true }))) return
+          await (await import('../okuyucu/dosya')).dosyaSil(id); await kaydet(vt.kitaplar, id, { dosya: undefined, konum: null }); soyle('Dosya kaldırıldı')
+        }}>Kaldır</button>}</div>
+        : k.hazir ? <div className="satir"><Download size={20} /><span className="esnek">Hazır kitap<br /><span className="soluk">Açınca bu cihaza iner</span></span></div>
+          : <DosyaSec kitap={k} className="satir"><FileUp size={20} /><span className="esnek">Dosya ekle<br /><span className="soluk">{k.dosya ? 'Dosyası diğer cihazında. Buraya da ekleyebilirsin.' : 'EPUB ya da PDF’si varsa uygulamada okuyabilirsin'}</span></span></DosyaSec>}</div>
       <h3>Son okumalar</h3>
       {ok.length ? <div className="kart liste">{(hepsi ? ok : ok.slice(0, 5)).map((o) => (
         <div key={o.id} className="satir"><span className="esnek">{yakinGun(o.tarih)}{!o.olculdu && <span className="soluk"> · elle</span>}</span><span className="soluk">{o.sayfa_bas} → {o.sayfa_bit}</span><b>{sureYaz(o.sure)}</b>

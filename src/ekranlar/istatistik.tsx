@@ -5,6 +5,7 @@ import { AYLAR, aydakiGun, gunu, haftaGunu, kisaTarih, sureYaz } from '../core/t
 import { Baslik } from '../ortak'
 import { useAyar, useHaftalar, useKitaplar, useOkumalar } from '../veri/db'
 import { git } from '../yol'
+import { SesliKart } from './sesli'
 
 export function Istatistik() {
   const okumalar = useOkumalar(), haftalar = useHaftalar(), kitaplar = useKitaplar(), ayar = useAyar()
@@ -51,6 +52,7 @@ export function Istatistik() {
           {puanli.at(-1)!.not && <p className="soluk" style={{ marginTop: 10 }}>{kisaTarih(puanli.at(-1)!.id)}: {puanli.at(-1)!.not}</p>}
         </> : <p className="soluk" style={{ marginTop: 5 }}>Henüz puan yok. Pazar günü nefes egzersizinden sonra sorulur.</p>}
       </div>
+      <SesliKart />
     </main>
   )
 }

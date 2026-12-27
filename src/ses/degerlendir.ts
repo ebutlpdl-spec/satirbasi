@@ -2,8 +2,8 @@
 import { hizala, type Sozluk } from './hizala.ts'
 import { akustik, metinHazirla, takilmaBul, type SesOzeti, type TakilmaTuru } from './takilma.ts'
 
-/** Metindeki bir işaret. k: kelimenin sırası (metin.ts → kelimelere). */
-export interface Isaret { tur: TakilmaTuru; k: number; t0: number; t1: number; olcu: number; duyulan?: string }
+/** Metindeki bir işaret. elle: kullanıcının kendi eklediği. k: kelimenin sırası (metin.ts → kelimelere). */
+export interface Isaret { tur: TakilmaTuru | 'elle'; k: number; t0: number; t1: number; olcu: number; duyulan?: string }
 export interface Rapor {
   isaret: Isaret[]
   /** her kelimenin okunmaya başlandığı an (sn); okunmadıysa null */

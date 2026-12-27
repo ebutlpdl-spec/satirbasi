@@ -1,11 +1,12 @@
 import { BookOpen, ChevronRight, Flame, Play, Plus, Settings, UsersRound } from 'lucide-react'
 import { useState } from 'react'
+import { KitapEkleYaprak } from './kitapekle'
 import { gununAlintisi, gunOzetleri, seri } from '../core/kurallar'
 import { gecenSn, sayacAl, sayacYaz, baslat, useGecen, useSayac } from '../core/sayac'
 import { gunAdi, gunu, saatYaz, tarihYaz } from '../core/tarih'
 import type { Kitap, Okuma } from '../core/turler'
 import { Baslik, Cubuk, Halka, Kapak, UyeSimge, usePencere } from '../ortak'
-import { useAlintilar, useAyar, useKitaplar, useOkumalar } from '../veri/db'
+import { useAlintilar, useAyar, useDosyalar, useKitaplar, useOkumalar } from '../veri/db'
 import { durumYaz } from '../veri/islemler'
 import { bugunSn, useOda, type Oda } from '../veri/oda'
 import { sb, useOturum } from '../veri/supabase'
@@ -29,11 +30,12 @@ export function useOkumayaBasla() {
 }
 
 export function AnaSayfa() {
-  const kitaplar = useKitaplar(), okumalar = useOkumalar(), alintilar = useAlintilar(), ayar = useAyar()
+  const kitaplar = useKitaplar(), okumalar = useOkumalar(), alintilar = useAlintilar(), ayar = useAyar(), dosyalar = useDosyalar()
   const sayac = useSayac(), gecen = useGecen(sayac), basla = useOkumayaBasla()
+  const [ekle, setEkle] = useState(false)
   const [ipucu, setIpucu] = useState(() => iosSafari && !localStorage.getItem('satirbasi-ipucu'))
   const bugun = gunu()
-  if (!kitaplar || !okumalar || !alintilar || !ayar) return <main className="sayfa" />
+  if (!kitaplar || !okumalar || !alintilar || !ayar || !dosyalar) return <main className="sayfa" />
   const ozet = gunOzetleri(okumalar), okuma = okunanlar(kitaplar, okumalar), kitap = (sayac && kitaplar.find((k) => k.id === sayac.kitapId)) || okuma[0]
   const sn = (ozet.get(bugun)?.olculen ?? 0) + (sayac && gunu(sayac.ilk) === bugun ? gecenSn(sayac) : 0)
   const hedefSn = ayar.hedef_dk * 60, s = seri(ozet, bugun, ayar.hedef_dk)
@@ -61,13 +63,14 @@ export function AnaSayfa() {
           </span>
         </button>
         {sayac ? <button className="dugme" onClick={() => git('/oku')}><BookOpen size={19} /> {sayac.devam ? 'Okuyorsun' : 'Duraklatıldı'} · {saatYaz(gecen)}</button>
-          : <button className="dugme" onClick={() => basla(kitap)}><Play size={19} /> Okumaya başla</button>}
+          : kitap.hazir || dosyalar.some((d) => d.id === kitap.id) ? <button className="dugme" onClick={() => git(`/kitap/${kitap.id}/oku`)}><BookOpen size={19} /> Uygulamada oku</button>
+            : <button className="dugme" onClick={() => basla(kitap)}><Play size={19} /> Okumaya başla</button>}
         {!sayac && okuma.length > 1 && <button className="baglanti" style={{ width: '100%' }} onClick={() => git('/kitaplik', true)}>Başka kitap seç</button>}
       </> : (
         <div className="kart orta" style={{ padding: 22 }}>
           <b className="serif" style={{ fontSize: 19 }}>Henüz kitap yok</b>
           <p className="soluk" style={{ margin: '5px 0 15px' }}>{kitaplar.length ? 'Kitaplığından birini seç ya da yenisini ekle.' : 'Okuduğun kitabı ekle, sayacı başlat.'}</p>
-          <button className="dugme" onClick={() => git('/kitap-ekle')}><Plus size={19} /> Kitap ekle</button>
+          <button className="dugme" onClick={() => setEkle(true)}><Plus size={19} /> Kitap ekle</button>
         </div>
       )}
       {sb && <OdaKarti />}
@@ -76,6 +79,7 @@ export function AnaSayfa() {
         <span className="alinti-metin" style={{ display: 'block', margin: '5px 0 4px', fontSize: 16 }}>“{alinti.metin.length > 220 ? alinti.metin.slice(0, 217) + '…' : alinti.metin}”</span>
         <span className="soluk">{kitaplar.find((k) => k.id === alinti.kitap_id)?.ad}</span>
       </button>}
+      <KitapEkleYaprak acik={ekle} kapat={() => setEkle(false)} />
     </main>
   )
 }

@@ -1,5 +1,6 @@
 // Arka planda çalışan ses işçisi: kayıt sürerken sesi modele verir, bitince takılmaları bulur.
 import * as ort from 'onnxruntime-web/wasm'
+import { Sikistir } from './adpcm.ts'
 import { Akis } from './akis.ts'
 import { degerlendir, type Rapor } from './degerlendir.ts'
 import { sozlukKur, type Sozluk } from './hizala.ts'
@@ -7,9 +8,9 @@ import { Ornekle } from './ornekle.ts'
 import { PAKET, paketOku } from './paket.ts'
 
 export type IsciyeGiden = { tur: 'ses'; x: Float32Array; hz: number } | { tur: 'bitir'; metin: string }
-export type IscidenGelen = { tur: 'hazir' } | { tur: 'sonuc'; rapor: Rapor } | { tur: 'hata'; hata: string }
+export type IscidenGelen = { tur: 'hazir' } | { tur: 'ilerleme'; oran: number } | { tur: 'sonuc'; rapor: Rapor; ses: ArrayBuffer } | { tur: 'hata'; hata: string }
 
-const gonder = (m: IscidenGelen) => (self as unknown as Worker).postMessage(m)
+const gonder = (m: IscidenGelen, ver: Transferable[] = []) => (self as unknown as Worker).postMessage(m, ver)
 const hazir: Promise<{ oturum: ort.InferenceSession; sozluk: Sozluk }> = (async () => {
   ort.env.wasm.numThreads = 1
   ort.env.wasm.wasmBinary = await (await paketOku(PAKET.wasm)).arrayBuffer()
@@ -26,17 +27,23 @@ const akis = new Akis(async (girdi, T) => {
   const y = c.slice()
   r.logprobs.dispose()
   return y
-})
+}, () => { if (bitiyor) gonder({ tur: 'ilerleme', oran: akis.islenen / Math.max(1, akis.sure) }) })
+const kayit = new Sikistir()
+let bitiyor = false
 let indir: Ornekle | undefined
 
 self.onmessage = async (o: MessageEvent<IsciyeGiden>) => {
   try {
     if (o.data.tur === 'ses') {
       indir ??= new Ornekle(o.data.hz)
-      akis.ekle(indir.ver(o.data.x))
+      const x = indir.ver(o.data.x)
+      kayit.ekle(x)
+      akis.ekle(x)
     } else {
+      bitiyor = true
       const { e, ozet, sure } = await akis.bitir()
-      gonder({ tur: 'sonuc', rapor: degerlendir(e, ozet, sure, o.data.metin, (await hazir).sozluk) })
+      const ses = kayit.bitir()
+      gonder({ tur: 'sonuc', rapor: degerlendir(e, ozet, sure, o.data.metin, (await hazir).sozluk), ses }, [ses])
     }
   } catch (e) {
     gonder({ tur: 'hata', hata: String(e) })

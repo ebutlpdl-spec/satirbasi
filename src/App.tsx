@@ -9,10 +9,15 @@ import { AnaSayfa } from './ekranlar/anasayfa'
 import { Ayarlar, Gorunenler } from './ekranlar/ayarlar'
 import { Giris, YeniSifre } from './ekranlar/giris'
 import { Istatistik } from './ekranlar/istatistik'
+import { Dosyadan, HazirKitaplar } from './ekranlar/kitapekle'
 import { ElleEkle, KitapForm, Kitaplik, KitapSayfa, SonKart } from './ekranlar/kitaplar'
 import { Egzersiz, NefesListe, OzelRitim, PazarSorusu } from './ekranlar/nefes'
 import { Davet, OdaKatil, OdaSayfa, UyeSayfa } from './ekranlar/oda'
 import { Oku } from './ekranlar/oku'
+import { Okuyucu } from './ekranlar/okuyucu'
+import { SesliDeneme, SesliIstatistik, SesliSonuc } from './ekranlar/sesli'
+import { sahipsizleriSil } from './okuyucu/dosya'
+import { yarimOkumayiYaz } from './okuyucu/sure'
 import { acilisiKapat, gecisOynat, hareketAz, kopyala, type Kopya } from './gecis'
 import { metaAl, useVeriHazir, vt } from './veri/db'
 import { sb, sifreBaglantisi, useOturum } from './veri/supabase'
@@ -29,8 +34,11 @@ function Ekran({ yol }: { yol: string }) {
   switch (a) {
     case 'kitaplik': return <Kitaplik />
     case 'kitap-ekle': return <KitapForm />
-    case 'kitap': return c === 'duzenle' ? <KitapForm id={b} /> : c === 'elle' ? <ElleEkle id={b} /> : c === 'kart' ? <SonKart id={b} /> : <KitapSayfa id={b} />
+    case 'kitap': return c === 'duzenle' ? <KitapForm id={b} /> : c === 'elle' ? <ElleEkle id={b} /> : c === 'kart' ? <SonKart id={b} /> : c === 'oku' ? <Okuyucu id={b} sesli={q.get('sesli') === '1'} /> : <KitapSayfa id={b} />
     case 'oku': return <Oku />
+    case 'hazir': return <HazirKitaplar />
+    case 'dosyadan': return <Dosyadan />
+    case 'sesli': return b === 'deneme' ? <SesliDeneme /> : b ? <SesliSonuc id={b} /> : <SesliIstatistik />
     case 'alintilar': return <Alintilar />
     case 'alinti-ekle': return <AlintiForm kitapId={q.get('kitap')} sayfa={q.get('sayfa')} />
     case 'alinti': return c === 'duzenle' ? <AlintiForm id={b} /> : <AlintiSayfa id={b} />
@@ -52,7 +60,7 @@ export function App() {
   const { needRefresh: [yeni], updateServiceWorker } = useRegisterSW({
     onRegisteredSW(_u, r) { if (r) document.addEventListener('visibilitychange', () => { if (!document.hidden && navigator.onLine) void r.update().catch(() => {}) }) },
   })
-  useEffect(() => temaUygula(), [])
+  useEffect(() => { temaUygula(); void yarimOkumayiYaz(); const t = setTimeout(sahipsizleriSil, 4000); return () => clearTimeout(t) }, [])
 
   // Geçen pazar cevapsız kaldıysa açılışta bir kez sorulur.
   const veri = useVeriHazir(), hazir = veri && !!meta && (!!meta.sahip || !!meta.hesapsiz || oturum === null)
