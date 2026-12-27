@@ -1,5 +1,5 @@
 // Fotoğraflar: yüklemeden önce küçültülür (uzun kenar 1280 piksel, JPEG).
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { kimlik, vt } from './db'
 import { sb, useOturum } from './supabase'
 
@@ -38,18 +38,32 @@ export async function fotoAl(id: string): Promise<Blob | null> {
   if (data) await vt.fotolar.put({ id, veri: await data.arrayBuffer(), yuklendi: 1, silinecek: 0 })
   return data
 }
+// Açılan fotoğrafların adresi bellekte tutulur: ekran değişince kapaklar yeniden yüklenip göz kırpmaz.
+const adresler = new Map<string, { url: string; kullanan: number }>()
+const EN_COK_ADRES = 60
+function adresAl(id: string, b: Blob) {
+  const e = adresler.get(id)
+  if (e) return e.url
+  for (const [k, x] of adresler) { if (adresler.size < EN_COK_ADRES) break; if (!x.kullanan) { URL.revokeObjectURL(x.url); adresler.delete(k) } }
+  const url = URL.createObjectURL(b)
+  adresler.set(id, { url, kullanan: 0 })
+  return url
+}
 /** Fotoğrafın adresi; yoksa null, yüklenirken undefined. */
 export function useFoto(id: string | null | undefined) {
-  const [url, setUrl] = useState<string | null | undefined>(id ? undefined : null)
-  const oturum = useOturum()
+  const [, yenile] = useState(0), yok = useRef<string | null>(null)
+  const oturum = useOturum(), kisi = oturum?.user.id
   useEffect(() => {
-    if (!id) { setUrl(null); return }
-    let iptal = false, u = ''
-    fotoAl(id).catch(() => null).then((b) => {
+    if (!id) return
+    let iptal = false, tutuldu = false
+    const tut = () => { const e = adresler.get(id); if (e) { e.kullanan++; tutuldu = true } }
+    if (adresler.has(id)) tut()
+    else fotoAl(id).catch(() => null).then((b) => {
       if (iptal) return
-      setUrl(b ? (u = URL.createObjectURL(b)) : null)
+      if (b) { adresAl(id, b); tut() } else yok.current = id
+      yenile((n) => n + 1)
     })
-    return () => { iptal = true; if (u) URL.revokeObjectURL(u) }
-  }, [id, oturum?.user.id])
-  return url
+    return () => { iptal = true; const e = adresler.get(id); if (tutuldu && e) e.kullanan-- }
+  }, [id, kisi])
+  return id ? (adresler.get(id)?.url ?? (yok.current === id ? null : undefined)) : null
 }

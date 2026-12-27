@@ -24,7 +24,7 @@ export function OdaSayfa() {
       <Baslik ad={<span style={{ fontSize: 23, fontFamily: 'inherit' }}>{oda.ad}</span>} alt={`${oda.uyeler.length} kişi`} geriYol="/" sag={<button className="yuvar" aria-label="Davet et" onClick={() => git('/oda/davet')}><UserPlus size={20} /></button>} />
       <Secim ad="Görünüm" deger={g} secenekler={[['bugun', 'Bugün'], ['hafta', 'Bu hafta']]} sec={(x) => { sonGorunum = x; setG(x) }} />
       {hata && <p className="soluk" style={{ marginBottom: 10 }}>İnternet yok, son bilinen hâli görüyorsun.</p>}
-      {g === 'bugun' ? <>
+      <div key={g} className="icerik-gel">{g === 'bugun' ? <>
         <div className="kart krem sira" style={{ padding: '12px 16px' }}><Target size={22} /><span><b>{tamam} / {oda.uyeler.length} kişi</b> bugünkü hedefine ulaştı</span></div>
         {bugunS.map((u) => (
           <button key={u.id} className={'kart sira' + (u.id === oda.ben ? ' ben' : '')} style={{ padding: '10px 14px', marginBottom: 9 }} onClick={() => git('/oda/kisi/' + u.id)}>
@@ -44,7 +44,7 @@ export function OdaSayfa() {
           </button>
         ))}
         <p className="soluk orta">Koyu günler: hedefe ulaşılan günler</p>
-      </>}
+      </>}</div>
       <p className="soluk orta" style={{ marginTop: 10 }}>Sadece sayaçla ölçülen süre sayılır.</p>
       <div className="sira" style={{ justifyContent: 'center', flexWrap: 'wrap', marginTop: 6 }}>
         <button className="baglanti sira" style={{ gap: 7 }} onClick={() => git('/ayarlar/oda')}><SlidersHorizontal size={17} /> Odada görünenler</button>
@@ -63,7 +63,7 @@ export function UyeSayfa({ id }: { id: string }) {
   const sn = bugunSn(u, oda.alindi), enCok = Math.max(u.hedef_dk * 60, ...u.hafta_sn), bugunI = haftaGunu(gunu())
   return (
     <main className="sayfa">
-      <Baslik ad="" geriYol="/oda" />
+      <Baslik ad="" kucuk={adi(u, oda)} geriYol="/oda" />
       <div className="tam" style={{ marginTop: -54, marginBottom: 16 }}>
         <UyeSimge u={u} ben={u.id === oda.ben} alindi={oda.alindi} boy={94} />
         <h1 style={{ marginTop: 9, fontSize: 25, overflowWrap: 'anywhere' }}>{adi(u, oda)}</h1>

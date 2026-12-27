@@ -1,7 +1,6 @@
 // Oda bilgisi tek yerden, sunucudaki odam() fonksiyonundan gelir.
 import { useCallback, useEffect, useState } from 'react'
-import { useLiveQuery } from 'dexie-react-hooks'
-import { metaAl, metaYaz } from './db'
+import { metaAl, metaYaz, ortakSorgu } from './db'
 import { sb, useOturum } from './supabase'
 
 export interface Uye {
@@ -19,10 +18,11 @@ export async function odaYenile() {
   await metaYaz('oda', data ? { ...data, alindi: Date.now() } : null)
   return true
 }
+const odaSorgu = ortakSorgu(async () => ({ v: await metaAl<Oda | null>('oda') }))
 /** undefined = bilinmiyor, null = odası yok. Son hâli saklandığı için internetsiz de görünür. */
 export function useOda(sure = 60_000) {
   const oturum = useOturum(), kisi = oturum?.user.id
-  const oda = useLiveQuery(async () => ({ v: await metaAl<Oda | null>('oda') }))
+  const oda = odaSorgu.kullan()
   const [hata, setHata] = useState(false)
   const yenile = useCallback(async () => { setHata(!(await odaYenile())) }, [])
   useEffect(() => {

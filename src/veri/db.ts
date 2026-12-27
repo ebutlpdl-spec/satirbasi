@@ -1,8 +1,7 @@
 // Telefondaki veritabanı. Her değişiklik önce buraya yazılır, ekran anında güncellenir.
-import Dexie, { type Table } from 'dexie'
-import { useLiveQuery } from 'dexie-react-hooks'
+import Dexie, { liveQuery, type Table } from 'dexie'
+import { useSyncExternalStore } from 'react'
 import { AYAR0, type Alinti, type Ayar, type DosyaTuru, type Hafta, type Kitap, type Nefes, type Okuma, type OkumaDurumu, type Satir } from '../core/turler'
-
 import type { Isaret } from '../ses/degerlendir'
 import type { BolumOzeti, Paragraf } from '../okuyucu/konum'
 
@@ -71,10 +70,29 @@ export const ayarKaydet = async (a: Partial<Icerik<Ayar>>) => kaydet(vt.ayarlar,
 export const ayarAl = async () => ({ ...AYAR0, ...(await vt.ayarlar.get('ayar')) })
 
 // ---- ekranların kullandığı canlı sorgular (undefined = henüz yüklenmedi) ----
-const canli = <T extends Satir>(t: Table<T, string>) => () => t.filter((x) => !x.silindi).toArray()
-export const useKitaplar = () => useLiveQuery(canli(vt.kitaplar))
-export const useOkumalar = () => useLiveQuery(canli(vt.okumalar))
-export const useAlintilar = () => useLiveQuery(canli(vt.alintilar))
-export const useHaftalar = () => useLiveQuery(canli(vt.haftalar))
-export const useAyar = () => useLiveQuery(ayarAl)
-export const useDosya = (id: string) => useLiveQuery(async () => (await vt.dosyalar.get(id)) ?? null, [id])
+/**
+ * Sonuç bellekte durur: ekran değişince veri beklenmez, boş ekran görünmez.
+ * Sorgu bir kez başlar, uygulama açık kaldıkça kendini günceller.
+ */
+export function ortakSorgu<T>(f: () => Promise<T>) {
+  let son: T | undefined, acik = false
+  const dinleyen = new Set<() => void>()
+  const basla = () => {
+    if (acik) return
+    acik = true
+    liveQuery(f).subscribe({
+      next: (v) => { son = v; dinleyen.forEach((x) => x()) },
+      // iPhone arka plandaki uygulamanın veritabanı bağlantısını koparabilir; yeniden bağlanılır.
+      error: () => { acik = false; setTimeout(basla, 800) },
+    })
+  }
+  const dinle = (x: () => void) => { basla(); dinleyen.add(x); return () => { dinleyen.delete(x) } }
+  return { kullan: () => useSyncExternalStore(dinle, () => son), al: () => son, basla, dinle }
+}
+const canli = <T extends Satir>(t: Table<T, string>) => ortakSorgu(() => t.filter((x) => !x.silindi).toArray())
+const S = { kitaplar: canli(vt.kitaplar), okumalar: canli(vt.okumalar), alintilar: canli(vt.alintilar), haftalar: canli(vt.haftalar), ayar: ortakSorgu(ayarAl), dosyalar: ortakSorgu(() => vt.dosyalar.toArray()), sesli: ortakSorgu(() => vt.sesli.orderBy('zaman').toArray()) }
+export const useKitaplar = S.kitaplar.kullan, useOkumalar = S.okumalar.kullan, useAlintilar = S.alintilar.kullan
+export const useHaftalar = S.haftalar.kullan, useAyar = S.ayar.kullan, useDosyalar = S.dosyalar.kullan, useSesli = S.sesli.kullan
+const hepsiHazir = () => Object.values(S).every((x) => x.al() !== undefined)
+/** Bütün kayıtlar belleğe alındı mı? Açılış resmi bunu bekler. */
+export const useVeriHazir = () => useSyncExternalStore((f) => { const c = Object.values(S).map((x) => x.dinle(f)); return () => c.forEach((x) => x()) }, hepsiHazir)

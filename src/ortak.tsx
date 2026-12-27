@@ -1,9 +1,10 @@
 // Ekranların ortak parçaları.
 import { Check, ChevronLeft, X } from 'lucide-react'
-import { createContext, useContext, useEffect, useId, useRef, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useId, useRef, useState, type CSSProperties, type PointerEvent, type ReactNode } from 'react'
 import type { Kitap } from './core/turler'
 import { useFoto } from './veri/foto'
 import { bugunSn, type Uye } from './veri/oda'
+import { hareketAz } from './gecis'
 import { geri } from './yol'
 
 export function Logo({ boy, zemin = true }: { boy: number | string; zemin?: boolean }) {
@@ -66,11 +67,12 @@ export function UyeSimge({ u, ben, alindi, boy }: { u: Uye; ben: boolean; alindi
   )
 }
 
-export function Baslik({ ad, alt, sag, geriYol, kapat }: { ad: ReactNode; alt?: ReactNode; sag?: ReactNode; geriYol?: string; kapat?: boolean }) {
+/** kucuk: başlığı olmayan sayfada, aşağı kaydırınca üstte beliren ad. */
+export function Baslik({ ad, alt, sag, geriYol, kapat, kucuk }: { ad: ReactNode; alt?: ReactNode; sag?: ReactNode; geriYol?: string; kapat?: boolean; kucuk?: string }) {
   return (
     <header className="baslik">
       {geriYol !== undefined && !kapat && <button className="yuvar" aria-label="Geri" onClick={() => geri(geriYol)}><ChevronLeft size={22} /></button>}
-      <div className="ad"><h1>{ad}</h1>{alt && <span className="soluk">{alt}</span>}</div>
+      <div className="ad">{kucuk ? <b className="kucuk-ad tek-satir" aria-hidden>{kucuk}</b> : <h1>{ad}</h1>}{alt && <span className="soluk">{alt}</span>}</div>
       {sag}
       {kapat && <button className="yuvar" aria-label="Kapat" onClick={() => geri(geriYol)}><X size={22} /></button>}
     </header>
@@ -78,7 +80,7 @@ export function Baslik({ ad, alt, sag, geriYol, kapat }: { ad: ReactNode; alt?: 
 }
 export function Secim<T extends string | number>({ deger, secenekler, sec, ad }: { deger: T; secenekler: [T, string][]; sec: (d: T) => void; ad: string }) {
   return (
-    <div className="secim" role="group" aria-label={ad}>
+    <div className="secim" role="group" aria-label={ad} style={{ '--n': secenekler.length, '--i': secenekler.findIndex(([d]) => d === deger) } as CSSProperties}>
       {secenekler.map(([d, y]) => <button key={d} type="button" aria-pressed={d === deger} onClick={() => sec(d)}>{y}</button>)}
     </div>
   )
@@ -97,21 +99,72 @@ export const Bos = ({ simge, baslik, children }: { simge: ReactNode; baslik: str
   <div className="bos">{simge}<b className="serif">{baslik}</b>{children && <p className="soluk">{children}</p>}</div>
 )
 
+// ---- alttan açılan bölme ----
+/** Tutamacından aşağı çekince, dışına ya da Esc'ye basınca kapanır. */
+export function Yaprak({ acik, kapat, ad, baslik, children }: { acik: boolean; kapat: () => void; ad: string; baslik?: ReactNode; children: ReactNode }) {
+  const d = useRef<HTMLDialogElement>(null), tut = useRef<{ y: number; t: number } | null>(null)
+  const [dolu, setDolu] = useState(acik) // kapanırken içerik hemen kaybolmasın
+  useEffect(() => {
+    const e = d.current!
+    if (acik) { setDolu(true); if (!e.open) e.showModal(); return }
+    if (!e.open) return
+    const son = () => { e.close(); e.style.transform = ''; setDolu(false) }
+    if (hareketAz()) return son()
+    e.dataset.kapaniyor = ''
+    const a = e.animate([{ transform: e.style.transform || 'none' }, { transform: 'translateY(100%)' }], { duration: 240, easing: 'cubic-bezier(.32,.72,0,1)', fill: 'forwards' })
+    const t = setTimeout(() => a.finish(), 500)
+    a.onfinish = () => { clearTimeout(t); son(); a.cancel(); delete e.dataset.kapaniyor }
+    return () => { clearTimeout(t); a.onfinish = null; a.cancel(); delete e.dataset.kapaniyor }
+  }, [acik])
+  const cek = (o: PointerEvent) => {
+    const e = d.current!
+    if (o.type === 'pointerdown') { if ((o.target as Element).closest('button')) return; tut.current = { y: o.clientY, t: o.timeStamp }; (o.currentTarget as Element).setPointerCapture(o.pointerId); return }
+    if (!tut.current) return
+    const dy = Math.max(0, o.clientY - tut.current.y)
+    if (o.type === 'pointermove') { e.style.transform = `translateY(${dy}px)`; return }
+    const hizli = dy > 30 && dy / Math.max(1, o.timeStamp - tut.current.t) > 0.5
+    tut.current = null
+    if (o.type === 'pointerup' && (dy > 110 || hizli)) return kapat()
+    if (dy && !hareketAz()) e.animate([{ transform: `translateY(${dy}px)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.32,.72,0,1)' })
+    e.style.transform = ''
+  }
+  return (
+    <dialog ref={d} className="alt-yaprak" aria-label={ad} onCancel={(e) => { e.preventDefault(); kapat() }} onClick={(e) => { if (e.target === d.current) kapat() }}>
+      {dolu && <>
+        <div className="tutamac" onPointerDown={cek} onPointerMove={cek} onPointerUp={cek} onPointerCancel={cek}><i />{baslik && <h2>{baslik}</h2>}</div>
+        <div className="alt-yaprak-ic">{children}</div>
+      </>}
+    </dialog>
+  )
+}
+
 // ---- onay penceresi ve kısa bildirim ----
 interface Soru { baslik: string; metin?: string; evet: string; hayir?: string; tehlikeli?: boolean }
 const Pencere = createContext<{ sor: (s: Soru) => Promise<boolean>; soyle: (m: string) => void }>(null!)
 export const usePencere = () => useContext(Pencere)
 export function PencereSaglayici({ children }: { children: ReactNode }) {
   const [soru, setSoru] = useState<(Soru & { cevap: (b: boolean) => void }) | null>(null)
-  const [mesaj, setMesaj] = useState<{ m: string; n: number } | null>(null)
+  const [mesaj, setMesaj] = useState<{ m: string; n: number; gidiyor?: boolean } | null>(null)
   const d = useRef<HTMLDialogElement>(null)
-  useEffect(() => { if (soru) d.current?.showModal(); else d.current?.close() }, [soru])
-  useEffect(() => { if (!mesaj) return; const t = setTimeout(() => setMesaj(null), 3200); return () => clearTimeout(t) }, [mesaj])
+  useEffect(() => { if (soru) d.current?.showModal() }, [soru])
+  useEffect(() => {
+    if (!mesaj) return
+    const t = setTimeout(() => setMesaj(mesaj.gidiyor ? null : { ...mesaj, gidiyor: true }), mesaj.gidiyor ? 200 : 3000)
+    return () => clearTimeout(t)
+  }, [mesaj])
   const [islev] = useState(() => ({
     sor: (s: Soru) => new Promise<boolean>((cevap) => setSoru({ ...s, cevap })),
     soyle: (m: string) => setMesaj({ m, n: Date.now() }),
   }))
-  const bitir = (b: boolean) => { soru?.cevap(b); setSoru(null) }
+  const bitir = (b: boolean) => {
+    const e = d.current
+    if (!soru || !e?.open) return
+    soru.cevap(b)
+    // Görüntüsü kısa bir süre daha kalır ama dokunmayı hemen bırakır.
+    const k = hareketAz() ? null : (e.cloneNode(true) as HTMLElement)
+    if (k) { k.className = 'pencere pencere-giden'; k.inert = true; k.setAttribute('aria-hidden', 'true'); e.after(k); setTimeout(() => k.remove(), 180) }
+    e.close(); setSoru(null)
+  }
   return (
     <Pencere.Provider value={islev}>
       {children}
@@ -123,7 +176,7 @@ export function PencereSaglayici({ children }: { children: ReactNode }) {
           <button className="dugme ince" onClick={() => bitir(false)}>{soru.hayir ?? 'Vazgeç'}</button>
         </>}
       </dialog>
-      <div className="bildirim" role="status">{mesaj && <span key={mesaj.n}>{mesaj.m}</span>}</div>
+      <div className="bildirim" role="status">{mesaj && <span key={mesaj.n} className={mesaj.gidiyor ? 'gidiyor' : undefined}>{mesaj.m}</span>}</div>
     </Pencere.Provider>
   )
 }

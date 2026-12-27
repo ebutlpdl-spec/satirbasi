@@ -58,7 +58,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,mjs,css,html,svg,png,woff2}'],
-        globIgnores: ['arac/**', 'ses/kulak*', 'node_modules/**'], // büyükler sadece gerekince iner
+        globIgnores: ['acilis/**', 'arac/**', 'ses/kulak*', 'node_modules/**'], // büyükler sadece gerekince iner
         runtimeCaching: [{ urlPattern: ({ url }) => url.pathname.startsWith('/satirbasi/arac/'), handler: 'CacheFirst', options: { cacheName: 'satirbasi-arac', expiration: { maxEntries: 80 } } }],
       },
     }),

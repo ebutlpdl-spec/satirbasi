@@ -1,6 +1,6 @@
 import { ChartNoAxesColumn, House, Library, Quote, Wind } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
-import { useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { useRegisterSW } from 'virtual:pwa-register/react'
 import { acilistaSorulacakHafta } from './core/kurallar'
 import { gunu } from './core/tarih'
@@ -13,11 +13,12 @@ import { ElleEkle, KitapForm, Kitaplik, KitapSayfa, SonKart } from './ekranlar/k
 import { Egzersiz, NefesListe, OzelRitim, PazarSorusu } from './ekranlar/nefes'
 import { Davet, OdaKatil, OdaSayfa, UyeSayfa } from './ekranlar/oda'
 import { Oku } from './ekranlar/oku'
-import { metaAl, vt } from './veri/db'
+import { acilisiKapat, gecisOynat, hareketAz, kopyala, type Kopya } from './gecis'
+import { metaAl, useVeriHazir, vt } from './veri/db'
 import { sb, sifreBaglantisi, useOturum } from './veri/supabase'
 import { Logo } from './ortak'
 import { temaUygula, ustRenk } from './tema'
-import { git, kaydirmaAl, kaydirmaYaz, useYol } from './yol'
+import { gecisDinle, git, kaydirmaAl, kaydirmaYaz, useYol, type YolDegisimi } from './yol'
 
 const SEKMELER = [['/', 'Ana sayfa', House], ['/kitaplik', 'Kitaplık', Library], ['/nefes', 'Nefes', Wind], ['/alintilar', 'Alıntılar', Quote], ['/istatistik', 'İstatistik', ChartNoAxesColumn]] as const
 
@@ -54,8 +55,8 @@ export function App() {
   useEffect(() => temaUygula(), [])
 
   // Geçen pazar cevapsız kaldıysa açılışta bir kez sorulur.
-  const hazir = !!meta && (!!meta.sahip || !!meta.hesapsiz || oturum === null)
-  const girisGerek = hazir && !meta.sahip && !meta.hesapsiz && oturum === null && !!sb
+  const veri = useVeriHazir(), hazir = veri && !!meta && (!!meta.sahip || !!meta.hesapsiz || oturum === null)
+  const girisGerek = hazir && !meta?.sahip && !meta?.hesapsiz && oturum === null && !!sb
   const soruldu = useRef(false)
   useEffect(() => {
     if (!hazir || girisGerek || sifre) return
@@ -69,19 +70,37 @@ export function App() {
     return () => { clearTimeout(t); document.removeEventListener('visibilitychange', bak) }
   }, [hazir, girisGerek, sifre])
 
-  // Sayfa değişince kaydırma yeri: sekmelerde hatırlanır, yeni sayfa baştan başlar.
+  // Ekran geçişi: eski ekranın kopyası değişmeden hemen önce alınır, yenisi çizilince birlikte oynatılır.
+  const bekleyen = useRef<{ d: YolDegisimi; k: Kopya } | null>(null)
+  useEffect(() => gecisDinle((d) => {
+    const k = kap.current && !d.sessiz && !hareketAz() ? kopyala(kap.current) : null
+    bekleyen.current = k && { d, k }
+  }), [])
+  // Sekmelerde kaydırma yeri hatırlanır, yeni sayfa baştan başlar.
   useLayoutEffect(() => {
-    const s = kap.current?.querySelector('.sayfa')
-    if (!s) return
+    const k = kap.current, s = k?.querySelector<HTMLElement>(':scope > main')
+    if (!k || !s) return
     s.scrollTop = kaydirmaAl(yol)
-    ustRenk(s.classList.contains('yesil') ? '#1e6153' : undefined)
-    const f = () => kaydirmaYaz(yol, s.scrollTop)
-    s.addEventListener('scroll', f, { passive: true })
-    return () => s.removeEventListener('scroll', f)
+    k.toggleAttribute('data-kaymis', s.scrollTop > 10)
+    const g = bekleyen.current
+    bekleyen.current = null
+    if (g && g.d.yeni === yol) gecisOynat(k, g.k, g.d)
+    const f = (e: Event) => {
+      const t = e.target as HTMLElement
+      if (t.parentElement !== k || t.tagName !== 'MAIN') return
+      kaydirmaYaz(yol, t.scrollTop); k.toggleAttribute('data-kaymis', t.scrollTop > 10)
+    }
+    k.addEventListener('scroll', f, { passive: true, capture: true })
+    return () => k.removeEventListener('scroll', f, { capture: true })
+  }, [yol, hazir, girisGerek, sifre])
+  useLayoutEffect(() => {
+    const s = kap.current?.querySelector<HTMLElement>(':scope > main')
+    if (s) ustRenk(s.classList.contains('yesil') ? '#1e6153' : s.dataset.ust)
   })
+  useEffect(() => { if (hazir || sifre) acilisiKapat() }, [hazir, sifre])
 
   if (sifre) return <div className="uygulama" ref={kap}><YeniSifre bitti={() => setSifre(false)} /></div>
-  if (!hazir) return <div id="acilis"><Logo boy={96} /></div>
+  if (!hazir) return null // açılış resmi görünüyor (index.html)
   if (girisGerek) return <div className="uygulama" ref={kap}><Giris /></div>
   const sekme = SEKMELER.findIndex(([y]) => y === yol)
   return (
@@ -91,10 +110,10 @@ export function App() {
         <button className="uste-serit dugme" onClick={() => updateServiceWorker(true)}>Yeni sürüm hazır · Yenile</button>
       )}
       {/* Telefonda sadece ana sekmelerde altta, bilgisayarda hep solda durur (stil.css). */}
-      {<nav className="sekmeler">
+      {<nav className="sekmeler" style={{ '--i': sekme } as CSSProperties} data-secili={sekme >= 0 ? '' : undefined}>
           <div className="marka"><Logo boy={38} /><b className="serif">Satırbaşı</b></div>
           {SEKMELER.map(([y, ad, S], i) => (
-            <button key={y} aria-current={i === sekme ? 'page' : undefined} onClick={() => git(y, true)}><S size={23} /><span>{ad}</span></button>
+            <button key={y} aria-current={i === sekme ? 'page' : undefined} onClick={() => (i === sekme ? kap.current?.querySelector(':scope > main')?.scrollTo({ top: 0, behavior: hareketAz() ? 'auto' : 'smooth' }) : git(y, true))}><S size={23} /><span>{ad}</span></button>
           ))}
         </nav>}
     </div>

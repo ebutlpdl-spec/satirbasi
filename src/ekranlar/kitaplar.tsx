@@ -25,6 +25,7 @@ export function Kitaplik() {
     <main className="sayfa">
       <Baslik ad="Kitaplık" sag={<button className="yuvar dolu" aria-label="Kitap ekle" onClick={() => git('/kitap-ekle')}><Plus size={23} /></button>} />
       <Secim ad="Durum" deger={durum} secenekler={[['okunuyor', 'Okuyorum'], ['okunacak', 'Okuyacağım'], ['bitti', 'Bitti']]} sec={(d) => { sonSecim = d; setDurum(d) }} />
+      <div key={durum} className="icerik-gel">
       {!liste.length && <Bos simge={<Library size={42} strokeWidth={1.5} />} baslik={bos[0]}>{bos[1]}</Bos>}
       {liste.map((k) => (
         <button key={k.id} className="kart sira" style={{ gap: 14 }} onClick={() => git('/kitap/' + k.id)}>
@@ -36,6 +37,7 @@ export function Kitaplik() {
           </span>
         </button>
       ))}
+      </div>
     </main>
   )
 }
@@ -122,7 +124,7 @@ export function KitapSayfa({ id }: { id: string }) {
   const h = hiz(ok), kalan = k.sayfa - k.suanki, g = kalanGun(kalan, h, ayar.hedef_dk)
   return (
     <main className="sayfa">
-      <Baslik ad="" geriYol="/kitaplik" sag={<button className="yuvar" aria-label="Düzenle" onClick={() => git(`/kitap/${id}/duzenle`)}><Pencil size={19} /></button>} />
+      <Baslik ad="" kucuk={k.ad} geriYol="/kitaplik" sag={<button className="yuvar" aria-label="Düzenle" onClick={() => git(`/kitap/${id}/duzenle`)}><Pencil size={19} /></button>} />
       <div className="sira" style={{ gap: 16, marginBottom: 16 }}>
         <Kapak k={k} en={88} />
         <div className="esnek"><h2 style={{ overflowWrap: 'anywhere' }}>{k.ad}</h2><p className="soluk" style={{ margin: '3px 0 12px' }}>{k.yazar}</p>

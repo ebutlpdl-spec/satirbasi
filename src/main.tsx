@@ -18,6 +18,8 @@ import { oturumDegisti, senkronKur } from './veri/senkron'
 import { oturumBaslat } from './veri/supabase'
 
 void ilkGunuYaz()
+// iPhone'da düğmelerin basılınca tepki vermesi (:active) için gerekir.
+document.addEventListener('touchstart', () => {}, { passive: true })
 senkronKur()
 oturumBaslat((s) => void oturumDegisti(s))
 // Tarayıcı yer açmak için kayıtları silmesin.

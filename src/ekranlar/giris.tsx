@@ -65,7 +65,7 @@ export function Giris({ geriVar }: { geriVar?: boolean }) {
         </Alan>}
         {hata && <p className="hata" role="alert">{hata}</p>}
         {bilgi && <p className="kart krem" role="status">{bilgi}</p>}
-        <button className="dugme" disabled={mesgul}>{mesgul ? 'Bekle…' : { giris: 'Giriş yap', kayit: 'Hesap oluştur', unuttum: 'Bağlantı gönder' }[mod]}</button>
+        <button className="dugme" disabled={mesgul}>{mesgul ? <><i className="donen" /> Bekle</> : { giris: 'Giriş yap', kayit: 'Hesap oluştur', unuttum: 'Bağlantı gönder' }[mod]}</button>
       </form>
       {mod === 'giris' ? <button className="dugme ince" style={{ marginTop: 11 }} onClick={() => degis('kayit')}>Hesap oluştur</button>
         : <button className="dugme ince" style={{ marginTop: 11 }} onClick={() => degis('giris')}>Hesabım var, giriş yap</button>}
