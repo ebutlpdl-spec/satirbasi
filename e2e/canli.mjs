@@ -52,6 +52,19 @@ try {
     await B.goto(ADRES); await B.dokun(/Okumaya başla/); await B.clock.runFor(3000); await B.waitForTimeout(2000)
     await A.clock.setSystemTime(new Date()); await A.goto(ADRES); await A.goto(ADRES + '#/oda'); await A.gor(/B Kitabı okuyor/); await A.waitForTimeout(400); await A.screenshot({ path: CIKTI + '/canli-oda.png' })
   })
+  await adim('egzersiz odada: kapalı gelir, kişi açınca görünür', async () => {
+    await A.goto(ADRES + '#/nefes'); await A.dokun(/Uzun veriş/); await A.gor('Hazırlan'); await A.clock.runFor(75_000); await A.waitForTimeout(500) // 1 dakikalık egzersiz kendiliğinden biter
+    await A.goto(ADRES); await A.clock.runFor(3000); await A.waitForTimeout(1500)
+    await B.goto(ADRES); await B.goto(ADRES + '#/oda'); await B.gor('2 kişi'); await B.waitForTimeout(1500); assert.equal(await B.getByLabel(/^Nefes egzersizi/).count(), 0)
+    await A.goto(ADRES + '#/ayarlar/oda'); await A.getByRole('switch', { name: 'Nefes egzersizin' }).click(); await A.clock.runFor(3000); await A.waitForTimeout(2500)
+    await B.goto(ADRES); await B.goto(ADRES + '#/oda'); await B.getByLabel(/^Nefes egzersizi/).waitFor(); await B.waitForTimeout(400); await B.screenshot({ path: CIKTI + '/canli-egzersiz.png' })
+  })
+  await adim('ikinci oda: kurma, geçiş, ayrılma', async () => {
+    await B.dokun(/odalarım/); await B.dokun('Oda kur ya da katıl'); await B.getByLabel('Odanın adı').fill('Deneme iki'); await B.dokun('Oda kur'); await B.gor('Deneme iki davet kodu')
+    await B.dokun('Kapat'); await B.gor('1 kişi'); await B.dokun(/odalarım/); await B.gor('Odaların'); await B.waitForTimeout(400); await B.screenshot({ path: CIKTI + '/canli-odalar.png' })
+    await B.locator('dialog[open]').getByRole('button', { name: /2 kişi/ }).click(); await B.gor('2 kişi')
+    await B.dokun(/odalarım/); await B.dokun(/^Deneme iki/); await B.gor('1 kişi'); await B.dokun('Odadan ayrıl'); await B.dokun('Ayrıl'); await B.gor('2 kişi')
+  })
   await adim('fotoğraf silinir', async () => {
     await A2.getByText('Deneme notu').click(); await A2.dokun('Alıntıyı sil'); await A2.dokun('Sil'); await A2.gor('Alıntı silindi'); await A2.clock.runFor(3000); await A2.waitForTimeout(2000)
   })

@@ -12,10 +12,10 @@
 - Testler: `npm test`, `node e2e/calistir.mjs`, `node e2e/internetsiz.mjs`, `node e2e/okuma.mjs` (yayın sürümü, internetsiz okuma ve sesli okuma).
 - Egzersiz: günlük hedef (varsayılan 3 dk), elle süre (1-60 dk), seri, ayda 2 isteğe bağlı dondurma (Nefes ekranındaki kart).
 - Birden fazla oda (en fazla 5; oda adına dokununca liste açılır) ve egzersizi odada isteğe bağlı gösterme (kapalı gelir).
+- Veritabanı 27 Aralık 2026'da 1.3'e yükseltildi; birden fazla oda ve odada egzersiz gerçek sunucuda denendi (`e2e/canli.mjs`).
 - Supabase projesi kuruldu ve bağlandı. Gerçek sunucuda deneme: `ADRES=… node e2e/canli.mjs` (geçici hesap açar ve siler).
 
 ## Kalan
-- Birden fazla oda ve odada egzersiz için `supabase/schema.sql` Supabase'de bir kez daha çalıştırılacak (kullanıcı). O zamana kadar uygulama tek odayla çalışır, veritabanı yenilenince kendiliğinden geçer.
 - Gerçek iPhone'da deneme: geçişler, mikrofon, sesli okumanın doğruluğu.
 - Bildirimler: kullanıcıyla birlikte, sonra.
 
