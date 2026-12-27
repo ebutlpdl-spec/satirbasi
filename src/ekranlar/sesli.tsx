@@ -1,5 +1,5 @@
 // Sesli okumanın sonucu, istatistiği ve deneme sayfası. Bunları sadece kişinin kendisi görür.
-import { ChartLine, ChevronRight, Lock, Mic, Pause, Play, Trash2, TriangleAlert, Volume2 } from 'lucide-react'
+import { ChartLine, ChevronLeft, ChevronRight, Lock, Mic, Pause, Play, Trash2, TriangleAlert, Volume2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { gunu, kisaTarih, pazar, saatYaz, sureYaz, yakinGun } from '../core/tarih'
 import { Anahtar, Baslik, Bos, usePencere, Yaprak } from '../ortak'
@@ -199,17 +199,18 @@ export const DENEME_YAZISI = [
   'Tam o sırada mutfaktan çaydanlığın sesi geldi. Kitabı kapatmak istemedim, bir sayfa daha okudum. Sonra bir sayfa daha. Çay çoktan soğumuştu, ama ben hâlâ o tepelerde pusulanın gösterdiği yere doğru yürüyordum.',
 ]
 export function SesliDeneme() {
-  const [istek, setIstek] = useState(0), [kayitta, setKayitta] = useState(false)
+  const [istek, setIstek] = useState(0), [kayitta, setKayitta] = useState(false), kay = useRef<HTMLDivElement>(null), { sor } = usePencere()
   useEkranAcik(kayitta)
-  const bolge: SesliBolge = { ad: 'Deneme', kitap_id: null, basladi: () => {}, metin: async () => DENEME_YAZISI.join('\n') }
+  const bolge: SesliBolge = { ad: 'Deneme', kitap_id: null, basladi: () => kay.current?.scrollTo({ top: 0 }), metin: async () => DENEME_YAZISI.join('\n') }
+  const cik = async () => { if (!kayitta || (await sor({ baslik: 'Denemeden çıkılsın mı?', metin: 'Ses kaydı silinir, sonucu çıkmaz.', evet: 'Çık', tehlikeli: true }))) geri('/ayarlar') }
   return (
     <main className="okur" style={{ background: 'var(--zemin)' }}>
-      <div className="sayfa kayar">
-        <Baslik ad="Sesli okuma denemesi" kapat={!kayitta} geriYol="/ayarlar" />
-        {!kayitta && <p className="soluk" style={{ marginBottom: 14, fontSize: 15 }}>Aşağıdaki yazıyı kendi hızında, sesli oku. Takılırsan durma, okumayı sürdür. Bitince uygulamanın hangi yerleri işaretlediğine bak, yanlışsa dokunup düzelt.</p>}
-        <div className="kart okur-metin" lang="tr" style={{ fontSize: 19 }}>{DENEME_YAZISI.map((p) => <p key={p}>{p}</p>)}</div>
-        {!kayitta && <button className="dugme" onClick={() => setIstek((n) => n + 1)}><Mic size={19} /> Başla</button>}
+      <header className="okur-ust"><div className="sira"><button className="yuvar" aria-label="Geri" onClick={cik}><ChevronLeft size={23} /></button><b className="tek-satir">Sesli okuma denemesi</b><span className="yuvar" /></div></header>
+      <div ref={kay} className="okur-kay kayar" tabIndex={-1}>
+        {!kayitta && <div className="kart krem" style={{ margin: '4px 0 18px' }}><p>Bu yazıyı kendi hızında, sesli oku. Takılsan da okumayı sürdür. Bitince uygulamanın işaretlediği yerlere bak, yanlış olanı dokunup düzelt.</p></div>}
+        <article className="okur-metin" lang="tr">{DENEME_YAZISI.map((p) => <p key={p}>{p}</p>)}</article>
       </div>
+      {!kayitta && <footer className="okur-alt" style={{ paddingTop: 10 }}><div><button className="dugme" onClick={() => setIstek((n) => n + 1)}><Mic size={19} /> Başla</button></div></footer>}
       <SesliPanel istek={istek} bolge={bolge} durum={setKayitta} />
     </main>
   )

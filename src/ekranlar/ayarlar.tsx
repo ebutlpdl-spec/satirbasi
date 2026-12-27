@@ -93,7 +93,7 @@ function SesliAyar() {
   return <>
     <h3>Sesli okuma</h3>
     <div className="kart liste">
-      <div className="satir"><Mic size={20} /><span className="esnek">Sesli okuma<br /><span className="soluk">Uygulamadaki kitabı sesli okurken takıldığın yerleri bulur. Sonuçları sadece sen görürsün.</span></span><Anahtar ad="Sesli okuma" acik={acik} degis={sesliYaz} /></div>
+      <div className="satir"><Mic size={20} /><span className="esnek">Sesli okuma<br /><span className="soluk">Uygulamadaki kitabı sesli okurken takıldığın yerleri bulur. Sonuçlar bu cihazda durur, sadece sen görürsün.</span></span><Anahtar ad="Sesli okuma" acik={acik} degis={sesliYaz} /></div>
       {acik && <>
         <button className="satir" onClick={() => git('/sesli/deneme')}><BookOpen size={20} /><span className="esnek">Deneme okuması<br /><span className="soluk">Sesini ne kadar doğru ölçtüğünü gör</span></span><ChevronRight size={18} /></button>
         <button className="satir" disabled={paket === undefined} onClick={async () => {

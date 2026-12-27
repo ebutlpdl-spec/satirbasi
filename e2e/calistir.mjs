@@ -16,7 +16,7 @@ const ADRES = 'http://localhost:4999/satirbasi/', t = await chromium.launch()
 const hatalar = []
 async function cihaz(zaman, secenek = {}) {
   const { defaultBrowserType: _, ...ip } = devices['iPhone 13']
-  const b = await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', ...secenek })
+  const b = await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', reducedMotion: 'reduce', ...secenek })
   const s = await b.newPage()
   s.on('pageerror', (e) => hatalar.push(e.message)); s.on('console', (m) => m.type() === 'error' && hatalar.push(m.text()))
   s.setDefaultTimeout(6000)
@@ -64,7 +64,7 @@ try {
   })
   await adim('kayıt', async () => { await kayit(A, 'Elif', 'elif@ornek.test'); await A.gor('Henüz kitap yok'); await A.cek('02-bos') })
   await adim('kitap ekleme', async () => {
-    await A.dokun('Kitap ekle'); await A.dokun('Kaydet'); await A.gor('Kitabın adını yaz.'); await A.cek('03-kitap-ekle')
+    await A.dokun('Kitap ekle'); await A.dokun(/Elimdeki basılı/); await A.dokun('Kaydet'); await A.gor('Kitabın adını yaz.'); await A.cek('03-kitap-ekle')
     await kitapEkle(A, 'Kürk Mantolu Madonna', 'Sabahattin Ali', 160, 72)
   })
   await adim('okuma: hedefin altında', async () => {
@@ -109,13 +109,29 @@ try {
     await A2.getByText('Fotoğraflı not').click(); await A2.dokun('Alıntıyı sil'); await A2.dokun('Sil'); await A2.gor('Alıntı silindi')
     await A2.clock.runFor(3000); await A2.waitForTimeout(400); assert.equal(dosyalar.size, 0)
   })
+  await adim('hazır kitap: uygulamada okuma, süre, kaldığın yer ve ikinci cihaz', async () => {
+    await A.goto(ADRES + '#/hazir'); await A.dokun(/^Kaşağı/); await A.gor('Eklendi'); await A.dokun(/^Kaşağı, kitaplığında/); await A.gor('Uygulamada oku'); await A.dokun('Uygulamada oku')
+    await A.gor(/Ahırın avlusunda/); await A.waitForTimeout(400); await A.cek('10a-okuma')
+    await A.locator('.okur-kay').evaluate((e) => e.scrollBy(0, e.scrollHeight / 2)); await A.waitForTimeout(200); await A.clock.runFor(130_000); await A.waitForTimeout(200); await A.cek('10b-okuma')
+    const yer = await A.evaluate(() => { const e = document.querySelector('.okur-kay'), u = e.scrollTop + parseFloat(getComputedStyle(e).paddingTop) + 6; return [...e.querySelectorAll('[data-p]')].find((x) => x.offsetTop + x.offsetHeight > u).dataset.p })
+    await A.dokun('Geri'); await A.gor('Son okumalar'); await A.clock.runFor(3000); await A.waitForTimeout(500)
+    const { rows: [o] } = await havuz.query("select veri from kayitlar where tablo = 'okumalar' and (veri->>'sure')::int between 125 and 135"); assert.equal(o?.veri.olculdu, true)
+    const { rows: [k] } = await havuz.query("select veri from kayitlar where tablo = 'kitaplar' and veri->>'dosya' = 'hazir'"); assert.equal(String(k.veri.konum.p), yer); assert.ok(k.veri.suanki > 1)
+    await A2.goto(ADRES); await A2.clock.runFor(3000); await A2.dokun('Kitaplık'); await A2.gor('Kaşağı'); await A2.dokun(/^Kaşağı/); await A2.dokun('Uygulamada oku')
+    await A2.locator(`[data-p="${yer}"]`).waitFor(); await A2.waitForTimeout(500); await A2.cek('10c-koyu-okuma')
+    assert.ok(await A2.evaluate((p) => { const e = document.querySelector('.okur-kay'), x = e.querySelector(`[data-p="${p}"]`), y = x.getBoundingClientRect().top; return y > -5 && y < 300 }, yer), 'ikinci cihaz kalınan yerden açılmalı')
+    await A2.dokun('Geri'); await A2.gor('Son okumalar')
+    // sonraki adımlar tek kitapla sürsün
+    await A.goto(ADRES + '#/kitap/' + (await havuz.query("select id from kayitlar where veri->>'dosya' = 'hazir'")).rows[0].id + '/duzenle'); await A.dokun('Kitabı sil'); await A.dokun('Sil'); await A.gor('Kitap silindi'); await A.clock.runFor(3000); await A.waitForTimeout(300)
+    assert.equal(await A.evaluate(async () => { const d = await new Promise((r) => { const q = indexedDB.open('satirbasi'); q.onsuccess = () => r(q.result) }); return new Promise((r) => { const q = d.transaction('dosyalar').objectStore('dosyalar').count(); q.onsuccess = () => r(q.result) }) }), 0)
+  })
   await adim('oda kurma ve davet', async () => {
     await A.goto(ADRES); await A.dokun(/Arkadaşlarınla oku/); await A.cek('11-oda-katil'); await A.dokun('Oda kur'); await A.gor('Okuma odası davet kodu'); await A.cek('12-davet')
   })
   const kod = (await havuz.query('select kod from odalar')).rows[0].kod
   await adim('hesapsız başlayıp hesap açınca kayıtlar taşınır', async () => {
     B = await cihaz(C)
-    await B.dokun('Hesapsız devam et'); await B.dokun('Kitap ekle'); await kitapEkle(B, 'Kaşağı', 'Ömer Seyfettin', 120)
+    await B.dokun('Hesapsız devam et'); await B.dokun('Kitap ekle'); await B.dokun(/Elimdeki basılı/); await kitapEkle(B, 'Kaşağı', 'Ömer Seyfettin', 120)
     await B.goto(ADRES); await B.dokun(/Arkadaşlarınla oku/); await kayit(B, 'Mert', 'mert@ornek.test'); await B.gor('Kaşağı')
   })
   await adim('odaya katılma ve canlı okuma', async () => {
@@ -161,7 +177,7 @@ try {
     await D.goto(ADRES); await D.dokun('Kitaplık'); await D.dokun('Bitti'); await D.gor('Kürk Mantolu Madonna'); await D.context().close()
   })
   await adim('internetsiz kayıt, bağlanınca eşitleme', async () => {
-    await A.goto(ADRES); await A.dokun('Kitaplık'); await A.context().setOffline(true); await A.dokun('Kitap ekle'); await kitapEkle(A, 'İnternetsiz Kitap', '', 200)
+    await A.goto(ADRES); await A.dokun('Kitaplık'); await A.context().setOffline(true); await A.dokun('Kitap ekle'); await A.dokun(/Elimdeki basılı/); await kitapEkle(A, 'İnternetsiz Kitap', '', 200)
     await A.clock.runFor(3000); assert.equal((await havuz.query("select 1 from kayitlar where veri->>'ad' = 'İnternetsiz Kitap'")).rowCount, 0)
     await A.context().setOffline(false); await A.waitForTimeout(700); assert.equal((await havuz.query("select 1 from kayitlar where veri->>'ad' = 'İnternetsiz Kitap'")).rowCount, 1)
   })

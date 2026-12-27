@@ -10,7 +10,7 @@ const t = await chromium.launch(process.env.HTTPS_PROXY ? { proxy: { server: pro
 const hatalar = [], ek = Date.now(), sifre = `Deneme-${Math.random().toString(36).slice(2)}`, acik = []
 async function cihaz(ofset = 0) {
   const { defaultBrowserType: _, ...ip } = devices['iPhone 13']
-  const s = await (await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block' })).newPage()
+  const s = await (await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', reducedMotion: 'reduce' })).newPage()
   s.on('pageerror', (e) => hatalar.push(e.message)); s.on('console', (m) => m.type() === 'error' && hatalar.push(m.text()))
   s.setDefaultTimeout(12000); await s.clock.install({ time: new Date(Date.now() + ofset) }); await s.goto(ADRES)
   s.dokun = async (ad) => { await s.waitForTimeout(150); const p = s.locator('dialog[open]'), var_ = await p.count(); await (var_ ? p : s).getByRole('button', { name: ad, ...(typeof ad === 'string' && var_ ? { exact: true } : {}) }).first().click() }
@@ -18,7 +18,7 @@ async function cihaz(ofset = 0) {
   acik.push(s); return s
 }
 const kayit = async (s, ad, e) => { await s.dokun('Hesap oluştur'); await s.getByLabel('Adın').fill(ad); await s.getByLabel('E-posta').fill(e); await s.getByLabel('Şifre').fill(sifre); await s.dokun('Hesap oluştur'); await s.gor('Günlük hedef'); s.hesap = true }
-const kitap = async (s, ad) => { await s.dokun('Kitap ekle'); await s.getByLabel('Kitabın adı').fill(ad); await s.getByLabel('Sayfa sayısı').fill('100'); await s.dokun('Kaydet'); await s.gor('Son okumalar') }
+const kitap = async (s, ad) => { await s.dokun('Kitap ekle'); await s.dokun(/Elimdeki basılı/); await s.getByLabel('Kitabın adı').fill(ad); await s.getByLabel('Sayfa sayısı').fill('100'); await s.dokun('Kaydet'); await s.gor('Son okumalar') }
 const sil = async (s) => { await s.goto(ADRES + '#/ayarlar'); await s.dokun('Hesabımı sil'); await s.dokun('Devam et'); await s.locator('dialog').getByRole('button', { name: 'Hesabımı sil' }).click(); await s.gor('Bir nefes al'); s.hesap = false }
 const adim = async (ad, f) => { try { await f(); console.log('✓', ad) } catch (e) { console.log('✗', ad); throw e } }
 const ea = `deneme-a-${ek}@example.com`, eb = `deneme-b-${ek}@example.com`
