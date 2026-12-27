@@ -102,9 +102,9 @@ export function ortakSorgu<T>(f: () => Promise<T>) {
   return { kullan: () => useSyncExternalStore(dinle, () => son), al: () => son, basla, dinle }
 }
 const canli = <T extends Satir>(t: Table<T, string>) => ortakSorgu(() => t.filter((x) => !x.silindi).toArray())
-const S = { kitaplar: canli(vt.kitaplar), okumalar: canli(vt.okumalar), alintilar: canli(vt.alintilar), haftalar: canli(vt.haftalar), ayar: ortakSorgu(ayarAl), dosyalar: ortakSorgu(() => vt.dosyalar.toArray()), sesli: ortakSorgu(() => vt.sesli.orderBy('zaman').toArray()) }
+const S = { kitaplar: canli(vt.kitaplar), okumalar: canli(vt.okumalar), alintilar: canli(vt.alintilar), haftalar: canli(vt.haftalar), nefesler: canli(vt.nefesler), ayar: ortakSorgu(ayarAl), dosyalar: ortakSorgu(() => vt.dosyalar.toArray()), sesli: ortakSorgu(() => vt.sesli.orderBy('zaman').toArray()) }
 export const useKitaplar = S.kitaplar.kullan, useOkumalar = S.okumalar.kullan, useAlintilar = S.alintilar.kullan
-export const useHaftalar = S.haftalar.kullan, useAyar = S.ayar.kullan, useDosyalar = S.dosyalar.kullan, useSesli = S.sesli.kullan
+export const useHaftalar = S.haftalar.kullan, useNefesler = S.nefesler.kullan, useAyar = S.ayar.kullan, useDosyalar = S.dosyalar.kullan, useSesli = S.sesli.kullan
 const hepsiHazir = () => Object.values(S).every((x) => x.al() !== undefined)
 /** Bütün kayıtlar belleğe alındı mı? Açılış resmi bunu bekler. */
 export const useVeriHazir = () => useSyncExternalStore((f) => { const c = Object.values(S).map((x) => x.dinle(f)); return () => c.forEach((x) => x()) }, hepsiHazir)

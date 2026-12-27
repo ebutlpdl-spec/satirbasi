@@ -10,14 +10,19 @@
 - Sesli okuma: kayıt, takılma ve farklı okuma bulma (cihazda), sonuç, düzeltme, haftalık gidiş, deneme okuması. Ayarlar'dan açılır.
 - Ekran geçişleri, aşağıdan açılan bölmeler, dokunma tepkileri, iPhone açılış resimleri.
 - Testler: `npm test`, `node e2e/calistir.mjs`, `node e2e/internetsiz.mjs`, `node e2e/okuma.mjs` (yayın sürümü, internetsiz okuma ve sesli okuma).
+- Egzersiz: günlük hedef (varsayılan 3 dk), elle süre (1-60 dk), seri, ayda 2 isteğe bağlı dondurma (Nefes ekranındaki kart).
+- Birden fazla oda (en fazla 5; oda adına dokununca liste açılır) ve egzersizi odada isteğe bağlı gösterme (kapalı gelir).
 - Supabase projesi kuruldu ve bağlandı. Gerçek sunucuda deneme: `ADRES=… node e2e/canli.mjs` (geçici hesap açar ve siler).
 
 ## Kalan
+- Birden fazla oda ve odada egzersiz için `supabase/schema.sql` Supabase'de bir kez daha çalıştırılacak (kullanıcı). O zamana kadar uygulama tek odayla çalışır, veritabanı yenilenince kendiliğinden geçer.
 - Gerçek iPhone'da deneme: geçişler, mikrofon, sesli okumanın doğruluğu.
 - Bildirimler: kullanıcıyla birlikte, sonra.
 
 ## Kararlar
 - Pazar sorusu: pazar günü ilk egzersizden sonra sorulur, aynı gün değiştirilebilir. O gün egzersiz yoksa sonraki açılışta bir kez sorulur.
+- Egzersiz serisinde eksik gün kendiliğinden dondurulmaz; son bir haftadaki eksik, haklar yetiyorsa önerilir. Hak, dondurulan günün ayından düşer. Dondurulan gün seriyi bozmaz, gün de eklemez. Hedef gelmeden önceki egzersizler hedefe ulaşmış sayılır.
+- Eski sürümler için `odam()`, `odadan_ayril()` ve `odadan_cikar()` ilk katılınan odayla çalışmayı sürdürür. `supabase/test/sema_1_2.sql` yükseltme testi içindir.
 - Sayacı unutan kişi bitirirken süreyi azaltabilir, artıramaz.
 - Hedef değişince geçmiş günler etkilenmez: her okuma o günkü hedefi saklar.
 - Odadan çıkarılan kişi geri giremesin diye davet kodu değişir.

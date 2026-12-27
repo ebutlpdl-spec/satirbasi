@@ -1,19 +1,33 @@
-import { Minus, Moon, Plus, SlidersHorizontal, Square, Volume2, Waves } from 'lucide-react'
+import { ChevronRight, Flame, Minus, Moon, Plus, SlidersHorizontal, Snowflake, Square, Volume2, Waves } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { FAZ_ADI, nefesAni, RITIMLER, ritimYaz, turSayisi, turSuresi, type Fazlar } from '../core/nefes'
-import { gunAdi, gunu, haftaGunu, tarihYaz } from '../core/tarih'
-import { Alan, Anahtar, Baslik, Logo, Secim } from '../ortak'
-import { ayarAl, ayarKaydet, kaydet, kimlik, useAyar, useHaftalar, vt } from '../veri/db'
+import { nefesDurumu, type NefesDurumu } from '../core/kurallar'
+import { AYLAR, gunAdi, gunEkle, gunu, haftaGunu, tarihYaz } from '../core/tarih'
+import { Alan, Anahtar, Baslik, Halka, Logo, SayiKutu, Secim, usePencere, Yaprak } from '../ortak'
+import { ayarAl, ayarKaydet, kaydet, kimlik, useAyar, useHaftalar, useNefesler, vt } from '../veri/db'
 import { geri, git } from '../yol'
 
 const SIMGE: Record<string, typeof Square> = { kutu: Square, '478': Moon, uzun: Waves }
 export function NefesListe() {
-  const ayar = useAyar()
-  if (!ayar) return <main className="sayfa" />
+  const ayar = useAyar(), nefesler = useNefesler()
+  const [acik, setAcik] = useState<'gunluk' | 'sure' | null>(null)
+  if (!ayar || !nefesler) return <main className="sayfa" />
+  const d = nefesDurumu(nefesler, gunu(), ayar.nefes_hedef), kalan = Math.ceil((ayar.nefes_hedef * 60 - d.sn) / 60)
+  const elle = ![1, 3, 5].includes(ayar.nefes_dk)
   return (
     <main className="sayfa">
       <Baslik ad="Nefes" />
-      <Secim ad="Süre" deger={ayar.nefes_dk} secenekler={[[1, '1 dk'], [3, '3 dk'], [5, '5 dk']]} sec={(d) => ayarKaydet({ nefes_dk: d })} />
+      <button className="kart sira" style={{ gap: 16 }} onClick={() => setAcik('gunluk')}>
+        <Halka oran={d.sn / (ayar.nefes_hedef * 60)} boy={66} kalin={8}><b style={{ fontSize: 18, lineHeight: 1.1 }}>{Math.floor(d.sn / 60)}</b><span className="soluk" style={{ fontSize: 11 }}>/ {ayar.nefes_hedef} dk</span></Halka>
+        <span className="esnek">
+          <b>Günlük egzersiz</b>
+          <span className="soluk" style={{ display: 'block', margin: '1px 0 6px' }}>{kalan > 0 ? `${kalan} dakika kaldı` : 'Tamamlandı'}</span>
+          {/* Dondurmak istemeyene kartta iki günden fazla hatırlatılmaz; düğmesi içeride bir hafta durur. */}
+          {d.kurtar && d.kurtar.gunler.at(-1)! >= gunEkle(gunu(), -2) ? <span className="cip"><Snowflake size={15} /> Serini dondurabilirsin</span> : <span className="cip"><Flame size={15} /> {d.seri ? `${d.seri} günlük seri` : 'Seri yok'}</span>}
+        </span>
+        <ChevronRight size={19} />
+      </button>
+      <Secim ad="Süre" deger={elle ? 0 : ayar.nefes_dk} secenekler={[[1, '1 dk'], [3, '3 dk'], [5, '5 dk'], [0, elle ? `${ayar.nefes_dk} dk` : 'Elle']]} sec={(n) => (n ? ayarKaydet({ nefes_dk: n }) : setAcik('sure'))} />
       {RITIMLER.map((r) => {
         const S = SIMGE[r.id]
         return <button key={r.id} className="kart sira" onClick={() => { sesHazirla(ayar.nefes_ses); git('/nefes/' + r.id) }}><span className="simge-kutu"><S size={22} /></span><span className="esnek"><b>{r.ad}</b><br /><span className="soluk">{r.aciklama}</span></span><b className="serif" style={{ color: 'var(--vurgu)' }}>{ritimYaz(r.fazlar)}</b></button>
@@ -24,8 +38,44 @@ export function NefesListe() {
       </div>
       <div className="kart krem sira" style={{ padding: '8px 16px' }}><Volume2 size={21} /><span className="esnek">Yumuşak ses</span><Anahtar ad="Yumuşak ses" acik={ayar.nefes_ses} degis={(a) => ayarKaydet({ nefes_ses: a })} /></div>
       <p className="soluk">Cihaz sessizdeyken ses duyulmayabilir. Başın dönerse bırak, normal nefes al.</p>
+      <Yaprak acik={acik === 'gunluk'} kapat={() => setAcik(null)} ad="Günlük egzersiz" baslik="Günlük egzersiz"><Gunluk d={d} hedef={ayar.nefes_hedef} kapat={() => setAcik(null)} /></Yaprak>
+      <Yaprak acik={acik === 'sure'} kapat={() => setAcik(null)} ad="Egzersiz süresi" baslik="Egzersiz süresi"><SureYaz ilk={elle ? ayar.nefes_dk : null} kapat={() => setAcik(null)} /></Yaprak>
     </main>
   )
+}
+const EN_COK_DK = 60
+function SureYaz({ ilk, kapat }: { ilk: number | null; kapat: () => void }) {
+  const [n, setN] = useState(ilk)
+  return <form onSubmit={(e) => { e.preventDefault(); if (n) void ayarKaydet({ nefes_dk: n }).then(kapat) }}>
+    <Alan ad="Kaç dakika?" ipucu={`1 ile ${EN_COK_DK} arası`}><SayiKutu deger={n} enCok={EN_COK_DK} placeholder="10" yaz={(x) => setN(x || null)} /></Alan>
+    <button className="dugme" disabled={!n}>Kaydet</button>
+  </form>
+}
+/** Günlük hedef ve serinin dondurulması. Dondurma sadece buradaki düğmeyle olur. */
+function Gunluk({ d, hedef, kapat }: { d: NefesDurumu; hedef: number; kapat: () => void }) {
+  const { soyle } = usePencere(), k = d.kurtar, bugun = gunu()
+  const kisa = (g: string) => `${Number(g.slice(8))} ${AYLAR[Number(g.slice(5, 7)) - 1]}`
+  const eskiAy = k?.gunler.find((g) => g.slice(0, 7) !== bugun.slice(0, 7))
+  const dondur = async () => {
+    for (const g of k!.gunler) await kaydet(vt.nefesler, 'dondur-' + g, { tarih: g, zaman: Date.now(), tur: 'dondur', sure: 0, dondu: true })
+    soyle(`Serin sürüyor: ${k!.seri} gün`)
+  }
+  return <>
+    <div className="kart">
+      <div className="sira"><span className="esnek"><b>Hedef</b><br /><span className="soluk">Geçmiş günler değişmez</span></span>
+        <button className="yuvar" aria-label="Hedefi azalt" disabled={hedef <= 1} onClick={() => ayarKaydet({ nefes_hedef: hedef - 1 })}><Minus size={20} /></button>
+        <b className="serif orta" style={{ minWidth: 56, fontSize: 19 }}>{hedef} dk</b>
+        <button className="yuvar" aria-label="Hedefi artır" disabled={hedef >= EN_COK_DK} onClick={() => ayarKaydet({ nefes_hedef: hedef + 1 })}><Plus size={20} /></button></div>
+    </div>
+    <div className={'kart' + (k ? ' krem' : '')}>
+      <div className="sira"><Snowflake size={22} style={{ flex: 'none' }} /><span className="esnek"><b>Seri dondurma</b><br /><span className="soluk">{k
+        ? `${k.gunler.length === 1 ? (k.gunler[0] === gunEkle(bugun, -1) ? 'Dün' : kisa(k.gunler[0])) : `${k.gunler.length} gün (${kisa(k.gunler[0])} – ${kisa(k.gunler.at(-1)!)})`} hedefin eksik kaldı. Dondurursan serin ${k.seri} gün olarak sürer.`
+        : 'Eksik kalan bir günü sonradan dondurursan serin bozulmaz.'}</span></span></div>
+      {k && <button className="dugme" style={{ marginTop: 12 }} onClick={dondur}><Snowflake size={18} /> {k.gunler.length === 1 ? 'Seriyi dondur' : `Seriyi dondur · ${k.gunler.length} hak`}</button>}
+      <p className="soluk" style={{ marginTop: 10 }}>{eskiAy ? `${AYLAR[Number(eskiAy.slice(5, 7)) - 1]} ayının hakkından düşer. ` : ''}Bu ay {d.hak ? `${d.hak} hakkın kaldı.` : 'hakkın kalmadı, ay başında yenilenir.'}</p>
+    </div>
+    <button className="dugme ince" onClick={kapat}>Tamam</button>
+  </>
 }
 export function OzelRitim() {
   const ayar = useAyar()
@@ -84,10 +134,12 @@ export function Egzersiz({ tur }: { tur: string }) {
   const ritim = tur === 'ozel' ? { ad: 'Kendi ritmin', fazlar: ayar?.ozel } : RITIMLER.find((r) => r.id === tur)
   const f = ritim?.fazlar, turlar = f && ayar ? turSayisi(f, ayar.nefes_dk) : 0
 
-  const tamamla = async (sn: number) => {
+  const tamamla = async (gercek: number, sonuna = false) => {
     sesSus()
+    // Ritim tam bölünmeyince birkaç saniye eksik kalabilir; sonuna kadar yapılan egzersiz seçilen süre kadar sayılır.
+    const sn = Math.round(sonuna ? Math.max(gercek, ayar!.nefes_dk * 60) : gercek)
     setBitti(sn)
-    await kaydet(vt.nefesler, kimlik(), { tarih: gunu(), zaman: Date.now(), tur, sure: Math.round(sn) })
+    await kaydet(vt.nefesler, kimlik(), { tarih: gunu(), zaman: Date.now(), tur, sure: sn, hedef: ayar!.nefes_hedef })
     // Pazar günüyse ve bu hafta puan verilmediyse haftanın nasıl geçtiği sorulur.
     const h = await vt.haftalar.get(gunu())
     if (haftaGunu(gunu()) === 6 && (h?.puan ?? null) === null) git('/pazar/' + gunu(), true)
@@ -104,7 +156,7 @@ export function Egzersiz({ tur }: { tur: string }) {
       gecen.current += Math.min(0.25, (t - son) / 1000); son = t
       const g = gecen.current
       const a = g < 0 ? { bitti: false, tur: 1, faz: -1, kalan: Math.ceil(-g), buyukluk: 0 } : nefesAni(f, turlar, g)
-      if (a.bitti) { void tamamla(turSuresi(f) * turlar); return }
+      if (a.bitti) { void tamamla(turSuresi(f) * turlar, true); return }
       if (daire.current) daire.current.style.transform = `scale(${0.55 + 0.45 * a.buyukluk})`
       const k = `${a.tur}-${a.faz}-${a.kalan}`
       if (k !== onceki) {
@@ -136,11 +188,13 @@ export function Egzersiz({ tur }: { tur: string }) {
 }
 function EgzersizBitti({ sn, tur }: { sn: number; tur: string }) {
   const h = useHaftalar()?.find((x) => x.id === gunu()), d = Math.floor(sn / 60), k = Math.round(sn % 60)
+  const nefesler = useNefesler(), ayar = useAyar(), g = nefesler && ayar && nefesDurumu(nefesler, gunu(), ayar.nefes_hedef), kalan = g ? Math.ceil((ayar.nefes_hedef * 60 - g.sn) / 60) : 0
   return (
     <main className="sayfa yesil tam">
       <div className="bosluk" /><Logo boy={150} zemin={false} />
       <h1 style={{ marginTop: 26 }}>Egzersiz bitti</h1>
       <p className="soluk" style={{ marginTop: 5 }}>{[d && `${d} dk`, k && `${k} sn`].filter(Boolean).join(' ')}</p>
+      {!!g?.sn && <p style={{ marginTop: 16 }}>{kalan > 0 ? `Bugünkü hedefine ${kalan} dakika kaldı` : `Bugünkü hedefin tamam · ${g.seri} günlük seri`}</p>}
       {haftaGunu(gunu()) === 6 && h?.puan && <button className="baglanti" style={{ marginTop: 18 }} onClick={() => git('/pazar/' + gunu())}>Bu haftaki puanın {h.puan} · Değiştir</button>}
       <div className="bosluk" />
       <button className="dugme acik" onClick={() => geri('/nefes')}>Tamam</button>

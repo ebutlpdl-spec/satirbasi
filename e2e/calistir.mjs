@@ -151,7 +151,35 @@ try {
   await adim('nefes: kutu, tam süre', async () => {
     await A.goto(ADRES + '#/nefes'); await A.gor('4-7-8'); await A.cek('19-nefes'); await A.dokun(/Kutu nefesi/); await A.gor('Hazırlan')
     await A.clock.runFor(6000); await A.gor('Nefes al'); await A.cek('20-egzersiz'); await A.clock.runFor(2500); await A.gor('Tut')
-    await A.clock.runFor(62_000); await A.gor('Egzersiz bitti'); await A.gor('1 dk 4 sn'); await A.cek('21-egzersiz-bitti'); await A.dokun('Tamam')
+    await A.clock.runFor(62_000); await A.gor('Egzersiz bitti'); await A.gor('1 dk 4 sn'); await A.gor('Bugünkü hedefine 2 dakika kaldı'); await A.cek('21-egzersiz-bitti'); await A.dokun('Tamam')
+  })
+  await adim('egzersiz: elle süre ve günlük hedef', async () => {
+    await A.gor('2 dakika kaldı'); await A.dokun('Elle'); await A.getByLabel('Kaç dakika?').fill('75'); await A.waitForTimeout(300); await A.cek('21a-sure'); assert.equal(await A.getByLabel('Kaç dakika?').inputValue(), '60')
+    await A.getByLabel('Kaç dakika?').fill('10'); await A.dokun('Kaydet'); await A.getByRole('button', { name: '10 dk', pressed: true }).waitFor()
+    await A.dokun(/Günlük egzersiz/); await A.gor('Seri dondurma'); await A.waitForTimeout(300); await A.cek('21b-gunluk'); await A.dokun('Hedefi azalt'); await A.dokun('Hedefi azalt'); await A.gor('1 dk'); await A.dokun('Tamam')
+    await A.gor('Tamamlandı'); await A.gor('1 günlük seri'); await A.waitForTimeout(300); await A.cek('21c-nefes'); await A.dokun(/^1 dk$/); await A.getByRole('button', { name: 'Elle' }).waitFor()
+  })
+  await adim('seri dondurma: kendiliğinden olmaz, düğmeyle olur', async () => {
+    const D = await cihaz('2026-12-23T10:00:00Z'); await D.dokun('Hesapsız devam et'); await D.gor('Henüz kitap yok')
+    const nefes = async () => { await D.goto(ADRES + '#/nefes'); await D.dokun(/Uzun veriş/); await D.gor('Hazırlan'); await D.clock.runFor(64_000); await D.gor('Egzersiz bitti'); await D.dokun('Tamam') }
+    await D.goto(ADRES + '#/nefes'); await D.dokun(/Günlük egzersiz/); await D.dokun('Hedefi azalt'); await D.dokun('Hedefi azalt'); await D.dokun('Tamam')
+    await nefes(); await D.clock.setSystemTime(new Date('2026-12-24T10:00:00Z')); await D.reload(); await nefes(); await D.gor('2 günlük seri')
+    await D.clock.setSystemTime(new Date('2026-12-26T10:00:00Z')); await D.reload(); await D.gor('Serini dondurabilirsin'); await D.waitForTimeout(300); await D.cek('21d-dondur-oneri')
+    await D.dokun(/Günlük egzersiz/); await D.gor(/Dün hedefin eksik kaldı/); await D.gor('Bu ay 2 hakkın kaldı.'); await D.waitForTimeout(300); await D.cek('21e-dondur')
+    await D.dokun('Seriyi dondur'); await D.gor('Bu ay 1 hakkın kaldı.'); await D.dokun('Tamam'); await D.gor('2 günlük seri'); await D.context().close()
+  })
+  await adim('egzersiz odada: kişi açınca görünür', async () => {
+    await B.goto(ADRES); await B.goto(ADRES + '#/oda'); await B.dokun('Bugün'); await B.getByRole('button', { name: /Elif/ }).click(); await B.gor('seri'); assert.equal(await B.getByText('Nefes egzersizi').count(), 0)
+    await A.goto(ADRES + '#/ayarlar/oda'); assert.equal(await A.getByRole('switch', { name: 'Nefes egzersizin' }).getAttribute('aria-checked'), 'false'); await A.getByRole('switch', { name: 'Nefes egzersizin' }).click(); await A.waitForTimeout(200)
+    for (let i = 0; i < 20 && !(await havuz.query("select 1 from kayitlar where veri->'goster_nefes' = 'true'")).rowCount; i++) { await A.clock.runFor(1000); await A.waitForTimeout(200) }
+    await B.goto(ADRES); await B.goto(ADRES + '#/oda'); await B.getByLabel('Nefes egzersizi 1 dakika').waitFor(); await B.cek('21f-oda-nefes'); await B.getByRole('button', { name: /Elif/ }).click(); await B.gor('1 / 1 dk · 1 gün seri'); await B.cek('21g-uye-nefes')
+    await A.goto(ADRES + '#/nefes')
+  })
+  await adim('birden fazla oda', async () => {
+    await B.goto(ADRES + '#/oda'); await B.dokun(/odalarım/); await B.dokun('Oda kur ya da katıl'); await B.getByLabel('Odanın adı').fill('Kuzenlerle okuma'); await B.dokun('Oda kur'); await B.gor('Kuzenlerle okuma davet kodu')
+    await B.dokun('Kapat'); await B.gor('1 kişi'); await B.dokun(/odalarım/); await B.gor('Odaların'); await B.waitForTimeout(400); await B.cek('21h-odalar'); await B.dokun(/^Okuma odası/); await B.gor('2 kişi')
+    await B.goto(ADRES); await B.gor(/OKUMA ODASI · /); await B.waitForTimeout(300); await B.cek('21i-ana-oda'); await B.dokun(/OKUMA ODASI/); await B.dokun(/odalarım/); await B.dokun(/^Kuzenlerle/); await B.gor('1 kişi')
+    await B.dokun('Odadan ayrıl'); await B.dokun('Ayrıl'); await B.gor('2 kişi'); assert.equal((await havuz.query('select 1 from odalar')).rowCount, 1)
   })
   await adim('pazar günü nefesten sonra 1-10 sorusu', async () => {
     await A.clock.setSystemTime(new Date('2026-12-27T17:00:00Z')); await A.dokun(/Uzun veriş/); await A.gor('Hazırlan'); await A.clock.runFor(14_500); await A.dokun('Bitir')

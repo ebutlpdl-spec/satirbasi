@@ -1,37 +1,38 @@
-import { BookOpen, Copy, Flame, LogOut, Share, SlidersHorizontal, Target, UserPlus, UsersRound } from 'lucide-react'
+import { BookOpen, Check, ChevronDown, Copy, Flame, LogOut, Plus, Share, SlidersHorizontal, Target, UserPlus, UsersRound, Wind } from 'lucide-react'
 import { useState } from 'react'
 import { gunu, haftaGunu, sureYaz } from '../core/tarih'
-import { Baslik, Bos, Cubuk, Kapak, Logo, Secim, UyeSimge, usePencere } from '../ortak'
-import { bugunSn, canliSn, haftaSn, odaIslemi, useOda, type Oda, type Uye } from '../veri/oda'
+import { Baslik, Bos, Cubuk, Kapak, Logo, Secim, UyeSimge, usePencere, Yaprak } from '../ortak'
+import { bugunSn, canliSn, EN_COK_ODA, haftaSn, odaIslemi, odaSec, useOda, type Oda, type Uye } from '../veri/oda'
 import { useOturum } from '../veri/supabase'
 import { git } from '../yol'
 
 const adi = (u: Uye, o: Oda) => (u.id === o.ben ? 'Sen' : u.ad)
 const HARF = ['P', 'S', 'Ç', 'P', 'C', 'C', 'P'], KISA = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz']
+const ulasan = (o: Oda) => o.uyeler.filter((u) => bugunSn(u, o.alindi) >= u.hedef_dk * 60).length
 let sonGorunum: 'bugun' | 'hafta' = 'bugun'
 
 export function OdaSayfa() {
-  const { oda, hata } = useOda(30_000), oturum = useOturum()
-  const [g, setG] = useState(sonGorunum)
+  const { oda, odalar, tek, hata } = useOda(30_000), oturum = useOturum()
+  const [g, setG] = useState(sonGorunum), [liste, setListe] = useState(false)
   const { sor, soyle } = usePencere()
   if (!oda) return <main className="sayfa"><Baslik ad="Oda" geriYol="/" />{oda === null || oturum === null
     ? <><Bos simge={<UsersRound size={44} strokeWidth={1.5} />} baslik="Henüz odan yok" /><button className="dugme" onClick={() => git(oturum ? '/oda/katil' : '/giris', true)}>{oturum ? 'Oda kur ya da katıl' : 'Giriş yap'}</button></>
     : <p className="soluk">{hata ? 'Oda yüklenemedi. İnternetini kontrol et.' : 'Yükleniyor…'}</p>}</main>
   const bugunS = [...oda.uyeler].sort((a, b) => bugunSn(b, oda.alindi) - bugunSn(a, oda.alindi)), haftaS = [...oda.uyeler].sort((a, b) => haftaSn(b) - haftaSn(a))
-  const tamam = oda.uyeler.filter((u) => bugunSn(u, oda.alindi) >= u.hedef_dk * 60).length
+  const tamam = ulasan(oda)
   return (
     <main className="sayfa">
-      <Baslik ad={<span style={{ fontSize: 23, fontFamily: 'inherit' }}>{oda.ad}</span>} alt={`${oda.uyeler.length} kişi`} geriYol="/" sag={<button className="yuvar" aria-label="Davet et" onClick={() => git('/oda/davet')}><UserPlus size={20} /></button>} />
+      <Baslik ad={tek ? <span style={{ fontSize: 23, fontFamily: 'inherit' }}>{oda.ad}</span> : <button className="oda-adi" aria-label={`${oda.ad}, odalarım`} onClick={() => setListe(true)}><span>{oda.ad}</span><ChevronDown size={20} /></button>} alt={`${oda.uyeler.length} kişi`} geriYol="/" sag={<button className="yuvar" aria-label="Davet et" onClick={() => git('/oda/davet')}><UserPlus size={20} /></button>} />
       <Secim ad="Görünüm" deger={g} secenekler={[['bugun', 'Bugün'], ['hafta', 'Bu hafta']]} sec={(x) => { sonGorunum = x; setG(x) }} />
       {hata && <p className="soluk" style={{ marginBottom: 10 }}>İnternet yok, son bilinen hâli görüyorsun.</p>}
-      <div key={g} className="icerik-gel">{g === 'bugun' ? <>
+      <div key={g + oda.id} className="icerik-gel">{g === 'bugun' ? <>
         <div className="kart krem sira" style={{ padding: '12px 16px' }}><Target size={22} /><span><b>{tamam} / {oda.uyeler.length} kişi</b> bugünkü hedefine ulaştı</span></div>
         {bugunS.map((u) => (
           <button key={u.id} className={'kart sira' + (u.id === oda.ben ? ' ben' : '')} style={{ padding: '10px 14px', marginBottom: 9 }} onClick={() => git('/oda/kisi/' + u.id)}>
             <UyeSimge u={u} ben={u.id === oda.ben} alindi={oda.alindi} boy={54} />
             <span className="esnek"><b className="tek-satir" style={{ display: 'block' }}>{adi(u, oda)}</b>
               <span className={'tek-satir ' + (u.okuyor_sn !== undefined ? 'canli-yazi' : 'soluk')} style={{ display: 'block' }}>{u.okuyor_sn !== undefined ? `${u.kitap ? u.kitap.ad + ' okuyor' : 'Şu an okuyor'} · ${Math.floor(canliSn(u, oda.alindi) / 60)} dk` : u.bugun_sn ? (u.kitap?.ad ?? 'Bugün okudu') : 'Bugün henüz okumadı'}</span>
-              <span className="seri"><Flame size={14} /> {u.seri} gün</span></span>
+              <span className="seri"><Flame size={14} /> {u.seri} gün</span>{!!u.nefes && u.nefes.sn >= 60 && <span className="seri" style={{ marginLeft: 12 }} aria-label={`Nefes egzersizi ${Math.floor(u.nefes.sn / 60)} dakika`}><Wind size={14} /> {Math.floor(u.nefes.sn / 60)} dk</span>}</span>
             <span style={{ textAlign: 'right' }}><b className="serif" style={{ fontSize: 21 }}>{Math.floor(bugunSn(u, oda.alindi) / 60)}</b><br /><span className="soluk">/ {u.hedef_dk} dk</span></span>
           </button>
         ))}
@@ -50,10 +51,16 @@ export function OdaSayfa() {
         <button className="baglanti sira" style={{ gap: 7 }} onClick={() => git('/ayarlar/oda')}><SlidersHorizontal size={17} /> Odada görünenler</button>
         <button className="baglanti kirmizi sira" style={{ gap: 7 }} onClick={async () => {
           if (!(await sor({ baslik: 'Odadan ayrılsın mı?', metin: oda.uyeler.length === 1 ? 'Odada başka kimse yok, oda silinir.' : 'Aynı kodla tekrar katılabilirsin.', evet: 'Ayrıl', tehlikeli: true }))) return
-          const h = await odaIslemi('odadan_ayril')
-          if (h) soyle(h); else git('/', true)
+          const h = await odaIslemi('oda_ayril', { oda: oda.id })
+          if (h) soyle(h); else { soyle('Odadan ayrıldın'); if (odalar.length < 2) git('/', true) }
         }}><LogOut size={17} /> Odadan ayrıl</button>
       </div>
+      <Yaprak acik={liste} kapat={() => setListe(false)} ad="Odaların" baslik="Odaların">
+        <div className="kart liste">{odalar.map((o) => (
+          <button key={o.id} className="satir" aria-current={o.id === oda.id || undefined} onClick={() => { void odaSec(o.id); setListe(false) }}><UsersRound size={20} /><span className="esnek"><span className="tek-satir" style={{ display: 'block', fontWeight: 600 }}>{o.ad}</span><span className="soluk">{o.uyeler.length} kişi · {ulasan(o)} kişi hedefe ulaştı</span></span>{o.id === oda.id && <Check size={20} color="var(--vurgu)" />}</button>
+        ))}</div>
+        {odalar.length < EN_COK_ODA ? <button className="dugme ince" onClick={() => { setListe(false); git('/oda/katil') }}><Plus size={19} /> Oda kur ya da katıl</button> : <p className="soluk orta">En fazla {EN_COK_ODA} odada olabilirsin.</p>}
+      </Yaprak>
     </main>
   )
 }
@@ -74,10 +81,11 @@ export function UyeSayfa({ id }: { id: string }) {
       {u.kitap && <div className="kart"><span className="etiket">ŞU AN OKUDUĞU</span><div className="sira" style={{ gap: 14, marginTop: 9 }}>
         <Kapak k={{ ad: u.kitap.ad, yazar: u.kitap.yazar ?? '', renk: /^#[0-9a-f]{6}$/i.test(u.kitap.renk ?? '') ? u.kitap.renk! : '#1E6153', foto: null }} en={56} />
         <div className="esnek"><b className="kitap-ad">{u.kitap.ad}</b><p className="soluk" style={{ margin: '1px 0 8px' }}>{u.kitap.yazar}</p><Cubuk oran={u.kitap.sayfa ? u.kitap.suanki / u.kitap.sayfa : 0} /><p className="soluk" style={{ marginTop: 5 }}>{u.kitap.suanki} / {u.kitap.sayfa} sayfa</p></div></div></div>}
+      {u.nefes && <div className="kart sira ara"><span>Nefes egzersizi</span><b>{Math.floor(u.nefes.sn / 60)} / {u.nefes.hedef} dk{u.nefes.seri ? ` · ${u.nefes.seri} gün seri` : ''}</b></div>}
       {u.biten_yil !== undefined && <div className="kart sira ara"><span>Bu yıl bitirdiği</span><b>{u.biten_yil} kitap</b></div>}
       {oda.kuran === oda.ben && u.id !== oda.ben && <button className="baglanti kirmizi" style={{ width: '100%' }} onClick={async () => {
         if (!(await sor({ baslik: `${u.ad} odadan çıkarılsın mı?`, metin: 'Davet kodu da değişir, eski kodla geri giremez.', evet: 'Çıkar', tehlikeli: true }))) return
-        const h = await odaIslemi('odadan_cikar', { kisi: u.id })
+        const h = await odaIslemi('oda_uyesini_cikar', { oda: oda.id, kisi: u.id })
         if (h) soyle(h); else { soyle('Odadan çıkarıldı'); git('/oda', true) }
       }}>Odadan çıkar</button>}
     </main>

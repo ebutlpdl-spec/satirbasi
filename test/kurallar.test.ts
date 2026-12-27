@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { acilistaSorulacakHafta, gunOzetleri, gununAlintisi, hiz, kalanGun, sade, seri } from '../src/core/kurallar'
+import { acilistaSorulacakHafta, gunOzetleri, gununAlintisi, hiz, kalanGun, nefesDurumu, sade, seri } from '../src/core/kurallar'
 import { nefesAni, RITIMLER, ritimYaz, turSayisi, type Fazlar } from '../src/core/nefes'
 import { baslat, duraklat, gecenSn, surdur } from '../src/core/sayac'
 import { gunEkle, gunu, haftaGunu, pazar, saatYaz, sureYaz, tarihYaz } from '../src/core/tarih'
-import type { Alinti, Hafta, Okuma } from '../src/core/turler'
+import type { Alinti, Hafta, Nefes, Okuma } from '../src/core/turler'
 
 const ortak = { guncellendi: 0, silindi: 0, kirli: 0 } as const
 const o = (tarih: string, dk: number, e: Partial<Okuma> = {}): Okuma => ({ ...ortak, id: tarih + dk, kitap_id: 'k', tarih, zaman: 1, sure: dk * 60, sayfa_bas: 0, sayfa_bit: 0, olculdu: true, hedef: 30, ...e })
@@ -98,4 +98,39 @@ describe('sayaç', () => {
     s = surdur(s, 1_000_000)
     expect(gecenSn(s, 1_030_000)).toBe(90)
   })
+})
+describe('egzersiz serisi ve dondurma', () => {
+  const n = (tarih: string, dk: number, e: Partial<Nefes> = {}): Nefes => ({ ...ortak, id: tarih + dk, tarih, zaman: 1, tur: 'kutu', sure: dk * 60, hedef: 3, ...e })
+  const d = (tarih: string): Nefes => n(tarih, 0, { tur: 'dondur', dondu: true })
+  const A = '2026-12-'
+  it('günün egzersizleri toplanır, hedefe ulaşılan günler sayılır', () => {
+    const l = [n(A + 24, 3), n(A + 25, 1), n(A + 25, 2, { id: 'x', zaman: 2 })]
+    expect(nefesDurumu(l, B, 3)).toEqual({ sn: 0, seri: 2, hak: 2, kurtar: null })
+    expect(nefesDurumu([...l, n(B, 1)], B, 3)).toMatchObject({ sn: 60, seri: 2 })
+    expect(nefesDurumu([...l, n(B, 1)], B, 1).seri).toBe(3)
+  })
+  it('hedef gelmeden önceki egzersizler sayılır', () => {
+    expect(nefesDurumu([n(A + 25, 0.95, { hedef: undefined }), n(A + 24, 1, { hedef: undefined })], B, 5).seri).toBe(2)
+  })
+  it('eksik gün kendiliğinden dondurulmaz, önerilir', () => {
+    const l = [n(A + 22, 3), n(A + 23, 3), n(A + 24, 3)]
+    expect(nefesDurumu(l, B, 3)).toMatchObject({ seri: 0, hak: 2, kurtar: { gunler: [A + 25], seri: 3 } })
+    expect(nefesDurumu([...l, n(B, 3)], B, 3)).toMatchObject({ seri: 1, kurtar: { gunler: [A + 25], seri: 4 } })
+    expect(nefesDurumu([...l, d(A + 25)], B, 3)).toEqual({ sn: 0, seri: 3, hak: 1, kurtar: null })
+  })
+  it('ayda iki hak; yetmeyince önerilmez', () => {
+    const l = [n(A + 23, 3)]
+    expect(nefesDurumu(l, B, 3).kurtar).toEqual({ gunler: [A + 24, A + 25], seri: 1 })
+    expect(nefesDurumu([...l, d(A + '03')], B, 3)).toMatchObject({ hak: 1, kurtar: null })
+    expect(nefesDurumu([n(A + 22, 3)], B, 3).kurtar).toBeNull()
+    expect(nefesDurumu([d(A + '01'), d(A + '02'), n(A + 24, 3), d(A + 25)], B, 3)).toMatchObject({ seri: 0, hak: 0, kurtar: null })
+  })
+  it('hak eksik günün ayından düşer, eski günler önerilmez', () => {
+    const l = [n(A + 30, 3), d(A + '05')]
+    expect(nefesDurumu(l, '2027-01-02', 3)).toMatchObject({ hak: 2, kurtar: { gunler: [A + 31, '2027-01-01'], seri: 1 } })
+    expect(nefesDurumu([...l, d(A + '06')], '2027-01-02', 3).kurtar).toBeNull()
+    const u = [n(A + 16, 3), ...[18, 19, 20, 21, 22, 23, 24, 25].map((g) => n(A + g, 3))]
+    expect(nefesDurumu(u, B, 3)).toMatchObject({ seri: 8, kurtar: null })
+  })
+  it('hiç egzersiz yoksa öneri yok', () => expect(nefesDurumu([], B, 3)).toEqual({ sn: 0, seri: 0, hak: 2, kurtar: null }))
 })

@@ -16,3 +16,10 @@ pg "$PSQL -d $VT" < "$DIZIN/../schema.sql"
 # İkinci kez çalıştırmak da hata vermemeli.
 pg "$PSQL -d $VT" < "$DIZIN/../schema.sql"
 pg "$PSQL -d $VT" < "$DIZIN/testler.sql"
+# Eski sürümden (kişi başına tek oda) yükseltme: odalar ve üyelikler korunmalı.
+pg "dropdb --if-exists $VT; createdb $VT" >/dev/null 2>&1
+pg "$PSQL -d $VT" < "$DIZIN/taklit.sql"
+pg "$PSQL -d $VT" < "$DIZIN/sema_1_2.sql"
+pg "$PSQL -d $VT" < "$DIZIN/yukseltme_once.sql"
+pg "$PSQL -d $VT" < "$DIZIN/../schema.sql"
+pg "$PSQL -d $VT" < "$DIZIN/yukseltme_sonra.sql"

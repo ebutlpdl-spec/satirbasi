@@ -1,4 +1,4 @@
-import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Mic, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound } from 'lucide-react'
+import { BookOpen, ChevronRight, CircleDot, Clock, Download, EyeOff, Flame, KeyRound, Library, Lock, LogOut, Mic, Minus, MonitorDown, Plus, RefreshCw, Target, Trash2, Upload, UsersRound, Wind } from 'lucide-react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState } from 'react'
 import { Alan, Anahtar, Baslik, Secim, usePencere } from '../ortak'
@@ -50,7 +50,7 @@ export function Ayarlar() {
       <Baslik ad="Ayarlar" geriYol="/" />
       <div className="kart">
         <Alan ad="Adın"><input value={ad ?? ayar.ad} maxLength={24} placeholder="Adını yaz" onChange={(e) => setAd(e.target.value)} onBlur={adYaz} onKeyDown={(e) => { if (e.key === 'Enter') e.currentTarget.blur() }} /></Alan>
-        <div className="sira"><span className="esnek"><b>Günlük hedef</b><br /><span className="soluk">Geçmiş günler değişmez</span></span>
+        <div className="sira"><span className="esnek"><b>Günlük okuma hedefi</b><br /><span className="soluk">Geçmiş günler değişmez</span></span>
           <button className="yuvar" aria-label="Hedefi azalt" disabled={ayar.hedef_dk <= 5} onClick={() => ayarKaydet({ hedef_dk: Math.max(5, ayar.hedef_dk - 5) })}><Minus size={20} /></button>
           <b className="serif orta" style={{ minWidth: 60, fontSize: 19 }}>{ayar.hedef_dk} dk</b>
           <button className="yuvar" aria-label="Hedefi artır" disabled={ayar.hedef_dk >= 300} onClick={() => ayarKaydet({ hedef_dk: Math.min(300, ayar.hedef_dk + 5) })}><Plus size={20} /></button></div>
@@ -114,15 +114,16 @@ export function Gorunenler() {
   const ayar = useAyar()
   if (!ayar) return <main className="sayfa" />
   const S = [[Target, 'Hedefe ulaşma durumu', ''], [Clock, 'Okuma süren', 'Bugün ve bu hafta'], [Flame, 'Serin', '']] as const
-  const D = [[BookOpen, 'Okuduğun kitap', 'Adı ve kaçıncı sayfada olduğun', 'goster_kitap'], [CircleDot, 'Şu an okuyor', 'Sayaç açıkken görünür', 'goster_suan'], [Library, 'Bitirdiğin kitap sayısı', 'Bu yıl', 'goster_biten']] as const
+  const D = [[BookOpen, 'Okuduğun kitap', 'Adı ve kaçıncı sayfada olduğun', 'goster_kitap'], [CircleDot, 'Şu an okuyor', 'Sayaç açıkken görünür', 'goster_suan'], [Library, 'Bitirdiğin kitap sayısı', 'Bu yıl', 'goster_biten'], [Wind, 'Nefes egzersizin', 'Bugünkü süren ve serin', 'goster_nefes']] as const
   return (
     <main className="sayfa">
       <Baslik ad={<span style={{ fontSize: 24, fontFamily: 'inherit' }}>Odada görünenler</span>} kapat geriYol="/ayarlar" />
       <h3 style={{ marginTop: 0 }}>Her zaman görünür</h3>
       <div className="kart liste">{S.map(([I, a, b]) => <div key={a} className="satir"><I size={20} /><span className="esnek">{a}{b && <><br /><span className="soluk">{b}</span></>}</span><Lock size={18} /></div>)}</div>
-      <h3>İstersen kapat</h3>
+      <h3>Sana bağlı</h3>
       <div className="kart liste">{D.map(([I, a, b, k]) => <div key={k} className="satir"><I size={20} /><span className="esnek">{a}<br /><span className="soluk">{b}</span></span><Anahtar ad={a} acik={ayar[k]} degis={(v) => ayarKaydet({ [k]: v })} /></div>)}</div>
-      <div className="kart krem sira"><EyeOff size={22} style={{ flex: 'none' }} /><span><b>Asla görünmez</b><br /><span className="soluk">Pazar puanların, notların, alıntıların ve nefes egzersizlerin</span></span></div>
+      <div className="kart krem sira"><EyeOff size={22} style={{ flex: 'none' }} /><span><b>Asla görünmez</b><br /><span className="soluk">Pazar puanların, notların, alıntıların ve sesli okuma sonuçların</span></span></div>
+      <p className="soluk orta">Bütün odaların için geçerli.</p>
     </main>
   )
 }

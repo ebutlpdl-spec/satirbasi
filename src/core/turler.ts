@@ -18,15 +18,19 @@ export interface Okuma extends Satir {
 export interface Alinti extends Satir {
   kitap_id: string; metin: string; not: string; sayfa: number | null; foto: string | null; yildiz: boolean; eklendi: number
 }
-export interface Nefes extends Satir { tarih: string; zaman: number; tur: string; sure: number }
+export interface Nefes extends Satir {
+  tarih: string; zaman: number; tur: string; sure: number
+  hedef?: number // o günkü egzersiz hedefi (dk); hedef gelmeden önceki kayıtlarda yok
+  dondu?: true // egzersiz değil, serinin dondurulduğu gün
+}
 /** id = haftanın pazar günü; puan null ise "Şimdi değil" denmiş */
 export interface Hafta extends Satir { puan: number | null; not: string }
 export interface Ayar extends Satir {
-  ad: string; hedef_dk: number; nefes_dk: number; nefes_ses: boolean; ozel: [number, number, number, number]
-  goster_kitap: boolean; goster_suan: boolean; goster_biten: boolean
+  ad: string; hedef_dk: number; nefes_dk: number; nefes_hedef: number; nefes_ses: boolean; ozel: [number, number, number, number]
+  goster_kitap: boolean; goster_suan: boolean; goster_biten: boolean; goster_nefes: boolean
 }
 export interface OkumaDurumu extends Satir { kitap_id: string | null; baslangic: number | null }
 export const AYAR0: Omit<Ayar, keyof Satir> = {
-  ad: '', hedef_dk: 30, nefes_dk: 1, nefes_ses: true, ozel: [4, 2, 6, 0],
-  goster_kitap: true, goster_suan: true, goster_biten: true,
+  ad: '', hedef_dk: 30, nefes_dk: 1, nefes_hedef: 3, nefes_ses: true, ozel: [4, 2, 6, 0],
+  goster_kitap: true, goster_suan: true, goster_biten: true, goster_nefes: false,
 }

@@ -1,5 +1,5 @@
 // İş kuralları: gün toplamı, seri, okuma hızı, tahmini bitiş, pazar sorusu.
-import type { Alinti, Hafta, Okuma } from './turler'
+import type { Alinti, Hafta, Nefes, Okuma } from './turler'
 import { gunEkle, haftaGunu, pazar } from './tarih'
 
 export interface GunOzeti { olculen: number; toplam: number; hedef: number; z: number }
@@ -24,6 +24,41 @@ export function seri(m: Map<string, GunOzeti>, bugun: string, hedefDk: number) {
   let n = gunTamam(m.get(bugun), hedefDk) ? 1 : 0
   for (let g = gunEkle(bugun, -1); gunTamam(m.get(g)); g = gunEkle(g, -1)) n++
   return n
+}
+
+/** Egzersiz serisinde her ay dondurulabilecek gün sayısı. */
+export const DONDURMA_HAKKI = 2
+export interface NefesDurumu {
+  sn: number; seri: number
+  hak: number // bu ay kalan dondurma hakkı
+  kurtar: { gunler: string[]; seri: number } | null // dondurulursa serinin süreceği eksik günler ve o zamanki seri
+}
+/**
+ * Egzersizin bugünkü süresi ve serisi. Dondurulan gün seriyi bozmaz ama gün de eklemez.
+ * Dondurma kendiliğinden olmaz; son bir haftadaki eksik günler haklar yetiyorsa önerilir.
+ */
+export function nefesDurumu(l: Nefes[], bugun: string, hedefDk: number): NefesDurumu {
+  const gun = new Map<string, { sn: number; hedef: number; z: number }>(), don = new Set<string>(), kullanilan = new Map<string, number>()
+  for (const n of l) if (!n.dondu) {
+    const g = gun.get(n.tarih) ?? { sn: 0, hedef: 0, z: -1 }
+    g.sn += n.sure
+    if (n.zaman > g.z) { g.z = n.zaman; g.hedef = n.hedef ?? 0 }
+    gun.set(n.tarih, g)
+  }
+  const kalan = (ay: string) => DONDURMA_HAKKI - (kullanilan.get(ay) ?? 0)
+  // İki cihazda ayrı ayrı dondurulduysa ayın ilk iki günü geçerlidir.
+  for (const t of [...new Set(l.filter((n) => n.dondu).map((n) => n.tarih))].sort()) {
+    const ay = t.slice(0, 7)
+    if (kalan(ay) > 0) { don.add(t); kullanilan.set(ay, (kullanilan.get(ay) ?? 0) + 1) }
+  }
+  const tamam = (t: string, h?: number) => { const g = gun.get(t); return !!g && g.sn > 0 && g.sn >= (h ?? g.hedef) * 60 }
+  const say = (t: string) => { let n = 0; for (; tamam(t) || don.has(t); t = gunEkle(t, -1)) if (tamam(t)) n++; return [n, t] as const }
+  const [n, eksik] = say(gunEkle(bugun, -1)), seri = n + (tamam(bugun, hedefDk) ? 1 : 0)
+  const gunler: string[] = []
+  let t = eksik
+  if (t >= gunEkle(bugun, -7)) for (; !tamam(t) && !don.has(t) && gunler.length <= 2 * DONDURMA_HAKKI; t = gunEkle(t, -1)) gunler.unshift(t)
+  const [eski] = say(t), yeter = gunler.every((g) => gunler.filter((x) => x.slice(0, 7) === g.slice(0, 7)).length <= kalan(g.slice(0, 7)))
+  return { sn: gun.get(bugun)?.sn ?? 0, seri, hak: kalan(bugun.slice(0, 7)), kurtar: gunler.length && eski && yeter ? { gunler, seri: seri + eski } : null }
 }
 
 /** Saatte kaç sayfa. 5 dakikadan az veri varsa null (yanıltıcı olmasın). */

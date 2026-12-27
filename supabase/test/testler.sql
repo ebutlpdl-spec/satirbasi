@@ -54,7 +54,6 @@ exception when insufficient_privilege then raise notice 'tamam: üye özeti doğ
 select pg_temp.giris('0a');
 select set_config('t.kod', oda_kur('Okuma odası') ->> 'kod', false);
 select pg_temp.esit(length(current_setting('t.kod')), 6, 'kod 6 karakter');
-select pg_temp.esit(oda_kur('İkinci') ->> 'hata', 'zaten', 'ikinci oda kurulamaz');
 select pg_temp.giris('0c');
 select pg_temp.esit(odam(), null::jsonb, 'üye olmayan odayı göremez');
 select pg_temp.esit(odaya_katil('YANLIS') ->> 'hata', 'kod', 'yanlış kod');
@@ -71,7 +70,8 @@ select pg_temp.esit((pg_temp.uye('0b') ->> 'seri')::int, 0, 'okumayanın serisi 
 select pg_temp.esit(jsonb_array_length(pg_temp.uye('0a') -> 'hafta_sn'), extract(isodow from now() at time zone 'Europe/Istanbul')::int, 'hafta bugüne kadar');
 select pg_temp.esit(pg_temp.uye('0a') -> 'kitap' ->> 'ad', 'Çalıkuşu', 'okuduğu kitap');
 select pg_temp.esit((pg_temp.uye('0a') ->> 'biten_yil')::int, 1, 'biten kitap');
-select pg_temp.esit(odam()::text ~ 'gizli|puan|alinti|nefes', false, 'puan, not, alıntı ve nefes odada yok');
+select pg_temp.esit(odam()::text ~ 'gizli|puan|alinti|nefes', false, 'puan, not, alıntı ve (açılmadıkça) nefes odada yok');
+select pg_temp.esit(odalarim()::text ~ 'gizli|puan|alinti|nefes', false, 'odalarim da aynı bilgileri saklar');
 select pg_temp.esit(odadan_cikar('00000000-0000-0000-0000-00000000000a') ->> 'hata', 'yetki', 'kurucu olmayan çıkaramaz');
 
 select pg_temp.giris('0a');
@@ -92,6 +92,70 @@ select pg_temp.esit(odam(), null::jsonb, 'ayrılınca oda görünmez');
 select pg_temp.giris('20');
 select pg_temp.esit(odam() ->> 'kuran', '00000000-0000-0000-0000-000000000020', 'oda en eski üyeye geçer');
 
+-- Birden fazla oda
+select pg_temp.giris('0a');
+select set_config('t.o1', oda_kur('Birinci') ->> 'id', false);
+select set_config('t.o2', oda_kur('İkinci') ->> 'id', false);
+select set_config('t.k1', odalarim() -> 'odalar' -> 0 ->> 'kod', false), set_config('t.k2', odalarim() -> 'odalar' -> 1 ->> 'kod', false);
+select pg_temp.esit(odalarim() -> 'odalar' -> 0 ->> 'ad', 'Birinci', 'odalar katılma sırasıyla');
+select pg_temp.giris('0b');
+select pg_temp.esit(odaya_katil(current_setting('t.k1')) ->> 'id', current_setting('t.o1'), 'birinci odaya katılınır');
+select pg_temp.esit(odaya_katil(current_setting('t.k2')) ->> 'id', current_setting('t.o2'), 'ikinci odaya da katılınır');
+select pg_temp.esit(odaya_katil(current_setting('t.k2')) ->> 'hata', 'zaten', 'aynı odaya iki kez girilmez');
+select pg_temp.esit(jsonb_array_length(odalarim() -> 'odalar'), 2, 'iki oda görünür');
+select pg_temp.esit(jsonb_array_length(odalarim() -> 'kisiler'), 2, 'iki odadaki aynı kişi bir kez gelir');
+select pg_temp.esit(odalarim() ->> 'ben', '00000000-0000-0000-0000-00000000000b', 'ben');
+select pg_temp.esit(odam() ->> 'ad', 'Birinci', 'eski sürüm ilk odayı görür');
+select pg_temp.esit(oda_uyesini_cikar(current_setting('t.o1')::uuid, '00000000-0000-0000-0000-00000000000a') ->> 'hata', 'yetki', 'kurucu olmayan çıkaramaz (çoklu oda)');
+select pg_temp.giris('0c');
+select pg_temp.esit(odalarim() -> 'odalar', '[]'::jsonb, 'odası olmayan boş liste alır');
+select pg_temp.esit(odalarim() -> 'kisiler', '[]'::jsonb, 'odası olmayan kimseyi göremez');
+select pg_temp.esit(oda_uyesini_cikar(current_setting('t.o1')::uuid, '00000000-0000-0000-0000-00000000000b') ->> 'hata', 'yetki', 'dışarıdan biri çıkaramaz');
+select oda_ayril(current_setting('t.o1')::uuid);
+do $$ begin
+  perform public.uye_ozeti('00000000-0000-0000-0000-00000000000a'); raise exception 'BAŞARISIZ: özet okundu';
+exception when insufficient_privilege then raise notice 'tamam: üye özeti hâlâ doğrudan okunamaz'; end $$;
+select pg_temp.giris('0a');
+select pg_temp.esit(length(oda_uyesini_cikar(current_setting('t.o2')::uuid, '00000000-0000-0000-0000-00000000000b') ->> 'kod'), 6, 'ikinci odadan çıkarılır');
+select pg_temp.esit(odalarim() -> 'odalar' -> 0 ->> 'kod', current_setting('t.k1'), 'diğer odanın kodu değişmez');
+select pg_temp.giris('0b');
+select pg_temp.esit(jsonb_array_length(odalarim() -> 'odalar'), 1, 'sadece o odadan çıkmış olur');
+select count(oda_kur('Oda ' || n)) from generate_series(1, 4) n;
+select pg_temp.esit(oda_kur('Altıncı') ->> 'hata', 'cok_oda', 'en fazla 5 oda kurulur');
+select pg_temp.giris('0a');
+select set_config('t.k2', odalarim() -> 'odalar' -> 1 ->> 'kod', false);
+select pg_temp.giris('0b');
+select pg_temp.esit(odaya_katil(current_setting('t.k2')) ->> 'hata', 'cok_oda', 'en fazla 5 odaya katılınır');
+select odadan_ayril();
+select pg_temp.esit(jsonb_array_length(odalarim() -> 'odalar'), 4, 'eski sürümde ayrılmak sadece ilk odadan ayırır');
+select pg_temp.giris('0a');
+select oda_ayril(current_setting('t.o1')::uuid);
+select pg_temp.esit(odalarim() -> 'odalar' -> 0 ->> 'id', current_setting('t.o2'), 'ayrılınca diğer oda kalır');
+
+-- Egzersiz: kapalı gelir, açılınca süre, hedef ve seri görünür
+create function pg_temp.nefes() returns jsonb language sql as $$ select odalarim() -> 'kisiler' -> 0 -> 'nefes' $$;
+delete from kayitlar where tablo = 'nefesler';
+insert into kayitlar (tablo, id, veri, guncellendi) values
+  ('nefesler','b1',jsonb_build_object('tarih',pg_temp.gun(0),'sure',60,'hedef',3,'zaman',90),1),
+  ('nefesler','b2',jsonb_build_object('tarih',pg_temp.gun(0),'sure',64,'hedef',3,'zaman',91),1),
+  ('nefesler','d1',jsonb_build_object('tarih',pg_temp.gun(1),'sure',180,'hedef',3,'zaman',80),1),
+  ('nefesler','e1',jsonb_build_object('tarih',pg_temp.gun(3),'sure',57,'zaman',60),1),
+  ('nefesler','e2',jsonb_build_object('tarih',pg_temp.gun(4),'sure',60,'hedef',2,'zaman',50),1);
+select pg_temp.esit(pg_temp.nefes(), null::jsonb, 'egzersiz açılmadıkça görünmez');
+update kayitlar set veri = veri || '{"goster_nefes":true,"nefes_hedef":3}', guncellendi = 9 where id = 'ayar';
+select pg_temp.esit(pg_temp.nefes(), '{"sn":124,"seri":1,"hedef":3}'::jsonb, 'açılınca bugünkü süre, hedef, seri');
+update kayitlar set veri = veri || '{"nefes_hedef":2}', guncellendi = 10 where id = 'ayar';
+select pg_temp.esit((pg_temp.nefes() ->> 'seri')::int, 2, 'bugünkü hedefe ulaşınca bugün sayılır');
+insert into kayitlar (tablo, id, veri, guncellendi) values ('nefesler','dondur',jsonb_build_object('tarih',pg_temp.gun(2),'sure',0,'zaman',95,'tur','dondur','dondu',true),1);
+select pg_temp.esit((pg_temp.nefes() ->> 'seri')::int, 3, 'dondurulan gün seriyi sürdürür, gün eklemez');
+insert into kayitlar (tablo, id, veri, guncellendi)
+select 'nefesler', 'f' || n, jsonb_build_object('tarih', to_char(((now() at time zone 'Europe/Istanbul')::date - 2 - extract(day from (now() at time zone 'Europe/Istanbul')::date - 2)::int + n), 'YYYY-MM-DD'), 'sure', 0, 'dondu', true), 1
+from generate_series(1, 2) n where extract(day from (now() at time zone 'Europe/Istanbul')::date - 2) > 2;
+select pg_temp.esit((pg_temp.nefes() ->> 'seri')::int, case when extract(day from (now() at time zone 'Europe/Istanbul')::date - 2) > 2 then 2 else 3 end, 'ayda en çok iki gün dondurulur');
+delete from kayitlar where tablo = 'nefesler';
+select pg_temp.esit(pg_temp.nefes(), '{"sn":0,"seri":0,"hedef":2}'::jsonb, 'egzersiz yoksa sıfır');
+
+select pg_temp.giris('20');
 insert into storage.objects (bucket_id, name) values ('fotolar', '00000000-0000-0000-0000-000000000020/f.jpg');
 select pg_temp.giris('0b');
 select pg_temp.esit((select count(*) from storage.objects), 0::bigint, 'başkasının fotoğrafı görünmez');

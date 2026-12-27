@@ -90,14 +90,14 @@ function secilenler(o: Oda) {
   return ilk.some((u) => u.id === o.ben) ? ilk : [...l.slice(0, 4), l.find((u) => u.id === o.ben)!]
 }
 function OdaKarti() {
-  const oturum = useOturum(), { oda } = useOda()
+  const oturum = useOturum(), { oda, odalar } = useOda()
   if (oturum === null) return <button className="kart sira" style={{ marginTop: 12 }} onClick={() => git('/giris')}><span className="simge-kutu"><UsersRound size={22} /></span><span className="esnek"><b>Arkadaşlarınla oku</b><br /><span className="soluk">Oda için hesap aç ya da giriş yap</span></span><ChevronRight size={19} /></button>
   if (oda === undefined) return null
   if (oda === null) return <button className="kart sira" style={{ marginTop: 12 }} onClick={() => git('/oda/katil')}><span className="simge-kutu"><UsersRound size={22} /></span><span className="esnek"><b>Arkadaşlarınla oku</b><br /><span className="soluk">Oda kur ya da kodla katıl</span></span><ChevronRight size={19} /></button>
   const tamam = oda.uyeler.filter((u) => bugunSn(u, oda.alindi) >= u.hedef_dk * 60).length
   return (
     <button className="kart" style={{ marginTop: 12, padding: '13px 12px 12px' }} onClick={() => git('/oda')}>
-      <span className="sira ara" style={{ padding: '0 4px' }}><span className="etiket">ODA · {tamam} / {oda.uyeler.length} HEDEFE ULAŞTI</span><ChevronRight size={18} /></span>
+      <span className="sira ara" style={{ padding: '0 4px' }}><span className="etiket tek-satir">{odalar.length > 1 ? oda.ad.toLocaleUpperCase('tr') : 'ODA'} · {tamam} / {oda.uyeler.length} HEDEFE ULAŞTI</span><ChevronRight size={18} /></span>
       <div className="oda-kart">{secilenler(oda).map((u) => (
         <div key={u.id}><UyeSimge u={u} ben={u.id === oda.ben} alindi={oda.alindi} boy={50} /><b>{u.id === oda.ben ? 'Sen' : u.ad}</b><span className="soluk">{Math.floor(bugunSn(u, oda.alindi) / 60)} dk</span></div>
       ))}</div>

@@ -11,7 +11,7 @@ const hatalar = [], ek = Date.now(), sifre = `Deneme-${Math.random().toString(36
 async function cihaz(ofset = 0) {
   const { defaultBrowserType: _, ...ip } = devices['iPhone 13']
   const s = await (await t.newContext({ ...ip, locale: 'tr-TR', timezoneId: 'Europe/Istanbul', serviceWorkers: 'block', reducedMotion: 'reduce' })).newPage()
-  s.on('pageerror', (e) => hatalar.push(e.message)); s.on('console', (m) => m.type() === 'error' && hatalar.push(m.text()))
+  s.on('pageerror', (e) => hatalar.push(e.message)); s.on('console', (m) => m.type() === 'error' && !/status of 404/.test(m.text()) && hatalar.push(m.text())) // 404: veritabanı henüz 1.3 değilse
   s.setDefaultTimeout(12000); await s.clock.install({ time: new Date(Date.now() + ofset) }); await s.goto(ADRES)
   s.dokun = async (ad) => { await s.waitForTimeout(150); const p = s.locator('dialog[open]'), var_ = await p.count(); await (var_ ? p : s).getByRole('button', { name: ad, ...(typeof ad === 'string' && var_ ? { exact: true } : {}) }).first().click() }
   s.gor = (m) => s.getByText(m).first().waitFor()

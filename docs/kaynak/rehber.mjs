@@ -25,6 +25,7 @@ h3{font-size:12.2pt;margin:0 0 1mm}p{margin:0 0 2mm}a{color:#1e6153}.adres{font-
 .kapak{height:250mm;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}.kapak h1{font-size:33pt;margin:7mm 0 1mm}
 table{border-collapse:collapse;width:100%;margin-bottom:4mm}td{border-bottom:.3mm solid #dfd6bf;padding:1.2mm 2mm 1.2mm 0;vertical-align:top}td:first-child{font-weight:700;width:33%}tr{break-inside:avoid}
 .res{display:flex;gap:4mm;justify-content:center;margin:2mm 0 4mm;break-inside:avoid}.res figure{margin:0;width:40mm;text-align:center;font-size:8.6pt}.res img{width:100%;border-radius:3mm;border:.3mm solid #dfd6bf;display:block;margin-bottom:1mm}
+.kisa figure{width:31mm}
 .soru{break-inside:avoid;margin-bottom:2.6mm}.kucuk{font-size:9pt;color:#5b6a62}ul{margin:0 0 3mm;padding-left:5mm}li{margin-bottom:1.2mm}
 code{font:700 10pt monospace;background:#eef4ee;padding:.3mm 1.5mm;border-radius:1mm}
 </style><body>
@@ -73,11 +74,12 @@ ${bolum('')}<h2><small>4. İŞ</small>Arkadaşlarını çağır</h2>
 ${adim('Odayı kur', 'Ana sayfada <b>Arkadaşlarınla oku</b> kartını aç. “Yeni oda kur” bölümünde odanın adını yaz, <b>Oda kur</b>’u seç.', '6 karakterlik davet kodu çıkıyor.')}
 ${adim('Daveti gönder', '<b>Daveti gönder</b>’i seç. Telefonda WhatsApp’ı seçersin. Bilgisayarda paylaşma penceresi açılmazsa mesaj kopyalanır, WhatsApp Web’e yapıştırırsın.', 'Mesajda uygulamanın adresi ve oda kodun var.')}
 ${adim('Arkadaşın katılsın', 'Arkadaşın adresi açar, ana ekranına ekler ve kendi hesabını oluşturur. Sonra “Arkadaşlarınla oku”ya dokunup kodu yazar.', 'Odada adı görünür. Bir oda en fazla 20 kişidir.')}
-<div class="res"><figure>${g('katil')}Oda kurma ve katılma</figure><figure>${g('davet')}Davet kodu</figure><figure>${g('oda')}Oda</figure></div>
+<div class="res kisa"><figure>${g('katil')}Kurma, katılma</figure><figure>${g('davet')}Davet kodu</figure><figure>${g('oda')}Oda</figure></div>
+<p>İkinci bir oda için odanın adına dokun, <b>Oda kur ya da katıl</b>’ı seç. En fazla 5 odada olabilirsin.</p>
 <p class="kucuk">Bu rehberdeki ekranlar uygulamanın gerçek görüntüleridir, içlerindeki kişiler ve sayılar denemedir.</p>
 <div class="kutu"><p><b>Android kullanan arkadaşın</b> adresi Chrome’da açar, sağ üstteki üç noktaya dokunur ve “Ana ekrana ekle”yi seçer.</p></div>
 <h3>Odada ne görünür?</h3>
-<ul><li><b>Her zaman:</b> hedefe ulaşma, okuma süresi, seri.</li><li><b>Kapatılabilir:</b> okuduğun kitap, “şu an okuyor” bilgisi, bitirdiğin kitap sayısı. Ayarlar › Odada görünenler.</li><li><b>Asla:</b> pazar puanların, notların, alıntıların, nefes egzersizlerin, sesli okuma sonuçların.</li></ul>
+<ul><li><b>Her zaman:</b> hedefe ulaşma, okuma süresi, seri.</li><li><b>Sana bağlı:</b> okuduğun kitap, “şu an okuyor” bilgisi, biten kitap sayısı, nefes egzersizin (kapalı gelir). Ayarlar › Odada görünenler.</li><li><b>Asla:</b> pazar puanların, notların, alıntıların, sesli okuma sonuçların.</li></ul>
 
 <h2>Kitabı uygulamada okumak</h2>
 <ul><li><b>Kitap ekle:</b> Kitaplık’ta artıya dokun. “Dosyadan” kendi EPUB ya da PDF dosyanı, “Hazır kitaplar” telifi bitmiş hikâyeleri ekler. Dosya, eklediğin cihazda kalır. Diğer cihaza ayrıca eklersin, kaldığın yer eşitlenir.</li>
